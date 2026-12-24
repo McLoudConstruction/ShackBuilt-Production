@@ -4,6 +4,8 @@ import type { Session } from '@supabase/supabase-js'
 import { db, run, useData } from './db'
 import { JobDetail, JobList } from './Jobs'
 import { Meeting } from './Meeting'
+import { Settings } from './Settings'
+import { UserMenu } from './UserMenu'
 import { Add, addTask, TaskRow } from './ui'
 import './style.css'
 
@@ -24,9 +26,9 @@ function SignIn() {
   </form>
 }
 
-function App() {
+function App({ email }: { email: string }) {
   const data = useData()
-  const [tab, setTab] = useState<'meeting' | 'jobs' | 'checklist'>('meeting')
+  const [tab, setTab] = useState<'meeting' | 'jobs' | 'checklist' | 'settings'>('meeting')
   const [jobId, setJobId] = useState('')
   const [allowed, setAllowed] = useState<boolean | null>(null)
   useEffect(() => { db.rpc('is_member').then(({ data }) => setAllowed(!!data)) }, [])
@@ -34,9 +36,11 @@ function App() {
   if (allowed === false) return <main><p>Your account isn't on the team list yet. Ask an admin to add your email.</p><button onClick={() => db.auth.signOut()}>Sign out</button></main>
   if (!data || allowed === null) return <main><p>Loading…</p></main>
   const job = data.jobs.find(j => j.id === jobId)
-  return <main>
-    <nav>{(['meeting', 'jobs', 'checklist'] as const).map(t => <button key={t} className={t === tab ? 'primary' : ''} onClick={() => { setTab(t); setJobId('') }}>{t[0].toUpperCase() + t.slice(1)}</button>)}
-      <button className="link out" onClick={() => db.auth.signOut()}>Sign out</button></nav>
+  const me = data.members.find(m => m.email === email)
+  return <>
+    <div className="brand"><img src="/logo.png" alt="Shack Built" /><UserMenu name={me?.name || email.split('@')[0]} settings={() => { setTab('settings'); setJobId(''); scrollTo(0, 0) }} /></div>
+    <main>
+    <nav>{(['meeting', 'jobs', 'checklist'] as const).map(t => <button key={t} className={t === tab ? 'primary' : ''} onClick={() => { setTab(t); setJobId('') }}>{t[0].toUpperCase() + t.slice(1)}</button>)}</nav>
     <datalist id="trades">{TRADES.map(t => <option key={t} value={t} />)}</datalist>
     <datalist id="jobnames">{data.jobs.map(j => <option key={j.id} value={j.name} />)}</datalist>
     {tab === 'meeting' && <Meeting data={data} openJob={openJob} />}
@@ -48,7 +52,9 @@ function App() {
       })}
       {data.tasks.some(t => t.kind === 'check' && t.done_at) && <button onClick={() => confirm('Uncheck every checklist item?') && run(db.from('tasks').update({ done_at: null }).eq('kind', 'check'))}>Uncheck all</button>}
     </>}
+    {tab === 'settings' && <Settings members={data.members} email={email} />}
   </main>
+  </>
 }
 
 function Root() {
@@ -62,9 +68,8 @@ function Root() {
     return () => { data.subscription.unsubscribe(); window.removeEventListener('db-error', show) }
   }, [])
   return <>
-    {session && <div className="brand"><img src="/logo.png" alt="Shack Built" /></div>}
     {error && <div className="error" role="alert">Not saved: {error} <button onClick={() => setError('')}>Dismiss</button></div>}
-    {session === undefined ? null : session ? <App key={session.user.id} /> : <SignIn />}
+    {session === undefined ? null : session ? <App key={session.user.id} email={(session.user.email ?? '').toLowerCase()} /> : <SignIn />}
   </>
 }
 

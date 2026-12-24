@@ -7,14 +7,16 @@ h2,h3{color:var(--slate);margin:4px 0 8px;text-transform:uppercase;font-size:16p
 small,.muted{color:#636a72;font-size:13px;text-transform:none;font-weight:400}
 section,header,.card,.signin{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
 header{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.brand{background:#fff;border-bottom:4px solid var(--green);padding:12px;display:flex;justify-content:center}.brand img{width:min(260px,70%);height:auto}
+.brand{background:#fff;border-bottom:4px solid var(--green);padding:12px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}.brand img{grid-column:2;width:min(260px,45vw);height:auto}
+.user{grid-column:3;justify-self:end;position:relative;min-width:0}.user>button{display:flex;gap:4px;max-width:100%;padding:6px 10px}.user>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22vw}
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:3;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);min-width:160px;padding:4px;display:flex;flex-direction:column}.menu button{border:0;text-align:left}.menu button:hover{background:var(--paper)}
 section.job{border-top:4px solid var(--slate)}
 input,textarea,select{font:inherit;width:100%;min-width:0;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px}
 textarea{resize:vertical;field-sizing:content}
 button,.upload{font:inherit;cursor:pointer;border:1px solid var(--slate);background:#fff;color:var(--slate);border-radius:4px;padding:8px 14px}
 button.primary{background:var(--slate);color:#fff}button.link{border:0;background:none;padding:6px}
 button.danger{border:0;background:none;color:var(--rust);justify-self:start;padding:6px 0}
-nav,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}.out{margin-left:auto}
+nav,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}.wide{grid-column:1/-1}
 .row{border-top:1px solid var(--line);padding:10px 0}
 .field{display:flex;flex-direction:column;gap:2px;font-size:12px;text-transform:uppercase;color:var(--slate);margin:4px 0}.field>*:not(span){font-size:16px;text-transform:none}

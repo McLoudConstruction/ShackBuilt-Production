@@ -8,10 +8,11 @@ export type Task = { id: string; job_id: string | null; kind: 'weekly' | 'check'
 export type Meeting = { id: string; meeting_date: string; lead: string; attendees: string; notes: string; job_notes: Record<string, string>; closed_at: string | null; snapshot: Snapshot | null }
 export type Ev = { id: string; meeting_id: string; section: 'kick' | 'meet'; job: string; pm: string; event_date: string | null; details: string; notes: string }
 export type Photo = { id: string; job_id: string; path: string; caption: string; created_at: string }
-export type Data = { jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
+export type Member = { email: string; name: string; role: 'admin' | 'member' }
+export type Data = { members: Member[]; jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
 export type Snapshot = { jobs: (Job & { done: Task[]; next: Task[]; meetingNotes: string })[]; events: Ev[]; checklist: (Task & { jobName: string })[] }
 
-const order = { jobs: 'created_at', tasks: 'created_at', meetings: 'meeting_date', events: 'created_at', photos: 'created_at' } as const
+const order = { jobs: 'created_at', tasks: 'created_at', meetings: 'meeting_date', events: 'created_at', photos: 'created_at', members: 'email' } as const
 type Table = keyof typeof order
 
 /** Shows a failed request to the user instead of losing it silently. */
