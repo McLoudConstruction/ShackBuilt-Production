@@ -42,7 +42,7 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
   const s = m.closed_at && m.snapshot ? m.snapshot : agenda(data, m)
   const set = (patch: Partial<M>) => run(db.from('meetings').update(patch).eq('id', m.id))
   return <>
-    <header><img src="/logo.png" alt="Shack Built" /><h1>Production Meeting</h1>
+    <header><h1>Production Meeting</h1>
       <label className="field"><span>Meeting</span><select value={m.id} onChange={e => setPick(e.target.value)}>
         {[...data.meetings].reverse().map(x => <option key={x.id} value={x.id}>{x.meeting_date}{x.closed_at ? '' : ' (open)'}</option>)}</select></label>
     </header>

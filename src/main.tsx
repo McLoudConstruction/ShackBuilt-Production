@@ -62,6 +62,7 @@ function Root() {
     return () => { data.subscription.unsubscribe(); window.removeEventListener('db-error', show) }
   }, [])
   return <>
+    {session && <div className="brand"><img src="/logo.png" alt="Shack Built" /></div>}
     {error && <div className="error" role="alert">Not saved: {error} <button onClick={() => setError('')}>Dismiss</button></div>}
     {session === undefined ? null : session ? <App key={session.user.id} /> : <SignIn />}
   </>
