@@ -6,7 +6,8 @@ export function Settings({ members, email }: { members: Member[]; email: string 
   const me = members.find(m => m.email === email)
   const admin = me?.role === 'admin'
   const [msg, setMsg] = useState('')
-  const [added, setAdded] = useState('')
+  const [result, setResult] = useState('')
+  const [busy, setBusy] = useState(false)
   return <>
     <section><h2>Your account</h2>
       <p>{me?.name || 'No name yet'}<br /><span className="muted">{email} · {admin ? 'Admin' : 'Member'}</span></p>
@@ -35,14 +36,24 @@ export function Settings({ members, email }: { members: Member[]; email: string 
           <option value="member">Member</option><option value="admin">Admin</option></select></label>
         {m.email !== email && <button className="danger" onClick={() => confirm(`Remove ${m.email} from the team?`) && run(db.from('members').delete().eq('email', m.email))}>Remove</button>}
       </div>)}
-      <form className="add" onSubmit={async e => {
+      <h3>Add a person</h3>
+      <form className="grid" onSubmit={async e => {
         e.preventDefault()
-        const v = added.trim().toLowerCase()
-        if (v && await run(db.from('members').insert({ email: v }))) setAdded('')
+        const form = e.currentTarget
+        setBusy(true); setResult('')
+        const { data, error } = await db.functions.invoke('add-member', { body: Object.fromEntries(new FormData(form)) })
+        setBusy(false)
+        if (error || data?.error) return setResult(data?.error ?? "Couldn't add them. Try again.")
+        form.reset(); setResult('Added.'); window.dispatchEvent(new Event('db-change'))
       }}>
-        <input type="email" value={added} onChange={e => setAdded(e.target.value)} placeholder="Email to add" aria-label="Email to add" required /><button>Add</button>
+        <label className="field"><span>Name</span><input name="name" required /></label>
+        <label className="field"><span>Email</span><input name="email" type="email" autoComplete="off" required /></label>
+        <label className="field"><span>Role</span><select name="role"><option value="member">Member</option><option value="admin">Admin</option></select></label>
+        <label className="field"><span>Temporary password</span><input name="password" type="password" autoComplete="new-password" minLength={8} /></label>
+        <button className="primary wide" disabled={busy}>{busy ? 'Adding…' : 'Add to team'}</button>
       </form>
-      <p className="muted">New people also need a login: Supabase → Authentication → Users → Add user.</p>
+      <p role="status">{result}</p>
+      <p className="muted">Leave the password blank for someone who only needs to be on the attendance list. Otherwise give them the password and have them change it here after signing in.</p>
     </section>}
   </>
 }

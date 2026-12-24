@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { db, run, type Data, type Ev, type Meeting as M, type Snapshot } from './db'
+import { Attendees } from './Attendees'
 import { addDays, agenda, today, week } from './logic'
 import { asText, makePdf } from './pdf'
 import { Add, addTask, Field, TaskRow } from './ui'
@@ -49,7 +50,7 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
     {m.closed_at ? <Past m={m} s={s} /> : <div key={m.id}>
       <section><div className="grid">
         <Field label="Led by" value={m.lead} onSave={lead => set({ lead })} />
-        <Field label="Attendees" value={m.attendees} onSave={attendees => set({ attendees })} />
+        <Attendees members={data.members} value={m.attendees} onSave={attendees => set({ attendees })} />
       </div></section>
       <h2>Jobs <small>{week(m.meeting_date)}</small></h2>
       {!s.jobs.length && <p className="muted">No active jobs. Add them on the Jobs tab.</p>}

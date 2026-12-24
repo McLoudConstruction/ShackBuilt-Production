@@ -102,6 +102,9 @@ end $$;
 grant select, insert, update, delete on members, jobs, tasks, meetings, events, photos to authenticated;
 grant execute on function set_job_note(uuid, uuid, text) to authenticated;
 
+-- used by the add-member server function
+grant select, insert on members to service_role;
+
 revoke execute on function is_member(), is_admin() from public, anon;
 grant execute on function is_member(), is_admin() to authenticated;
 

@@ -30,3 +30,5 @@ button.title{border:0;padding:0;font-weight:700;font-size:18px;text-align:left}
 .signin{max-width:360px;margin:10vh auto;display:flex;flex-direction:column;gap:8px}.signin img{width:100%}
 .error{position:sticky;top:0;z-index:2;background:var(--rust);color:#fff;padding:10px}
 .pre{white-space:pre-wrap}
+.attendees{border:0;padding:0;margin:4px 0;display:flex;flex-wrap:wrap;gap:8px}.attendees legend{font-size:12px;text-transform:uppercase;color:var(--slate);margin-bottom:4px}
+.attendees label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:8px 12px;cursor:pointer}.attendees input{width:20px;height:20px;flex:none}
