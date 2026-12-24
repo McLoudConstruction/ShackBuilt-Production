@@ -1,0 +1,90 @@
+import { useEffect, useState } from 'react'
+import { db, run, type Data, type Job, type Photo } from './db'
+import { fmt } from './logic'
+import { Add, addTask, Field, TaskRow } from './ui'
+
+/** Downscale before upload: phone photos are large and storage is limited. */
+async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height))
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+  return new Promise((ok, fail) => c.toBlob(b => b ? ok(b) : fail(new Error('encode')), 'image/jpeg', .82))
+}
+
+function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const [status, setStatus] = useState('')
+  const key = photos.map(p => p.path).join('|')
+  useEffect(() => {
+    if (!key) return
+    db.storage.from('job-photos').createSignedUrls(key.split('|'), 3600).then(({ data }) =>
+      setUrls(Object.fromEntries((data ?? []).map(d => [d.path ?? '', d.signedUrl ?? '']))))
+  }, [key])
+  async function upload(files: FileList) {
+    let failed = 0
+    for (const [i, f] of Array.from(files).entries()) {
+      setStatus(`Uploading ${i + 1} of ${files.length}…`)
+      try {
+        const path = `${jobId}/${crypto.randomUUID()}.jpg`
+        const { error } = await db.storage.from('job-photos').upload(path, await shrink(f), { contentType: 'image/jpeg' })
+        if (error) throw error
+        if (!await run(db.from('photos').insert({ job_id: jobId, path }))) { await db.storage.from('job-photos').remove([path]); failed++ }
+      } catch { failed++ }
+    }
+    setStatus(failed ? `${failed} photo(s) didn't upload. Try again, or use JPEG or PNG.` : '')
+  }
+  return <section><h3>Photos</h3>
+    <label className="upload">Add photos<input type="file" accept="image/*" multiple onChange={e => { if (e.target.files?.length) upload(e.target.files); }} /></label>
+    <p role="status" className="muted">{status}</p>
+    <div className="photos">{photos.map(p => <figure key={p.id}>
+      {urls[p.path] && <a href={urls[p.path]} target="_blank" rel="noreferrer"><img src={urls[p.path]} alt={p.caption || 'Job photo'} loading="lazy" /></a>}
+      <Field label="Caption" value={p.caption} onSave={caption => run(db.from('photos').update({ caption }).eq('id', p.id))} />
+      <button className="danger" onClick={async () => { if (confirm('Delete this photo?') && await run(db.from('photos').delete().eq('id', p.id))) await db.storage.from('job-photos').remove([p.path]) }}>Delete</button>
+    </figure>)}</div>
+  </section>
+}
+
+export function JobDetail({ data, job, back }: { data: Data; job: Job; back: () => void }) {
+  const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
+  const tasks = data.tasks.filter(t => t.job_id === job.id)
+  const photos = data.photos.filter(p => p.job_id === job.id)
+  return <>
+    <button className="link" onClick={back}>← All jobs</button>
+    <section><h2>{job.name || 'Untitled job'}</h2><div className="grid">
+      <Field label="Job name" value={job.name} onSave={name => set({ name })} />
+      <Field label="Client" value={job.client} onSave={client => set({ client })} />
+      <Field label="Address" value={job.address} onSave={address => set({ address })} />
+      <Field label="PM" value={job.pm} onSave={pm => set({ pm })} />
+      <label className="field"><span>Status</span><select value={job.status} onChange={e => set({ status: e.target.value as Job['status'] })}>
+        <option value="upcoming">Upcoming</option><option value="active">Active</option><option value="complete">Complete</option></select></label>
+      <Field label="Target finish" type="date" value={job.target_date ?? ''} onSave={v => set({ target_date: v || null })} />
+      <Field area label="Job information" value={job.info} onSave={info => set({ info })} />
+      <Field area label="Status and blockers" value={job.blockers} onSave={blockers => set({ blockers })} />
+    </div>
+      {job.address && <a href={`https://maps.google.com/?q=${encodeURIComponent(job.address)}`} target="_blank" rel="noreferrer">Open in Maps</a>}
+    </section>
+    <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind === 'weekly').map(t => <TaskRow key={t.id} t={t} />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
+    <section><h3>Checklist</h3>{tasks.filter(t => t.kind === 'check').map(t => <TaskRow key={t.id} t={t} />)}<Add placeholder="Add a checklist item" onAdd={addTask('check', job.id)} /></section>
+    <Photos jobId={job.id} photos={photos} />
+    <button className="danger" onClick={async () => {
+      if (!confirm(`Delete ${job.name || 'this job'} with its tasks and photos? This can't be undone.`)) return
+      const paths = photos.map(p => p.path)
+      if (await run(db.from('jobs').delete().eq('id', job.id))) { if (paths.length) await db.storage.from('job-photos').remove(paths); back() }
+    }}>Delete job</button>
+  </>
+}
+
+export function JobList({ data, open }: { data: Data; open: (id: string) => void }) {
+  const [status, setStatus] = useState<Job['status']>('active')
+  const jobs = data.jobs.filter(j => j.status === status)
+  return <>
+    <div className="tabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}</div>
+    <Add placeholder="New job name" onAdd={name => run(db.from('jobs').insert({ name, status }))} />
+    {!jobs.length && <p className="muted">No {status} jobs.</p>}
+    {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
+      <strong>{j.name}</strong>
+      <span className="muted">{[j.client, j.pm && `PM: ${j.pm}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
+    </button>)}
+  </>
+}

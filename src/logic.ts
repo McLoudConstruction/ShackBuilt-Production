@@ -1,0 +1,26 @@
+import type { Data, Meeting, Snapshot } from './db'
+
+export const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }
+export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+export const fmt = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+export function week(date: string, offset = 0) {
+  const day = new Date(date + 'T12:00:00Z').getUTCDay()
+  const mon = addDays(date, -((day + 6) % 7) + offset * 7)
+  return `${fmt(mon)} to ${fmt(addDays(mon, 6))}`
+}
+
+/** What the open meeting shows: active jobs, tasks finished since the last closed meeting, open tasks. */
+export function agenda(data: Data, meeting: Meeting): Snapshot {
+  const since = data.meetings.filter(m => m.closed_at && m.id !== meeting.id).map(m => m.closed_at!).sort().pop() ?? ''
+  const newly = (d: string | null) => !!d && (!since || Date.parse(d) > Date.parse(since))
+  return {
+    jobs: data.jobs.filter(j => j.status === 'active').map(j => {
+      const mine = data.tasks.filter(t => t.job_id === j.id && t.kind === 'weekly')
+      return { ...j, done: mine.filter(t => newly(t.done_at)), next: mine.filter(t => !t.done_at), meetingNotes: meeting.job_notes[j.id] ?? '' }
+    }),
+    events: data.events.filter(e => e.meeting_id === meeting.id),
+    checklist: data.tasks.filter(t => t.kind === 'check' && (!t.done_at || newly(t.done_at)))
+      .map(t => ({ ...t, jobName: data.jobs.find(j => j.id === t.job_id)?.name ?? 'General' }))
+      .sort((a, b) => a.jobName.localeCompare(b.jobName)),
+  }
+}
