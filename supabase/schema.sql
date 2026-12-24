@@ -98,6 +98,10 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
+-- New Supabase projects may not grant table access automatically; row policies above still apply.
+grant select, insert, update, delete on members, jobs, tasks, meetings, events, photos to authenticated;
+grant execute on function set_job_note(uuid, uuid, text) to authenticated;
+
 revoke execute on function is_member(), is_admin() from public, anon;
 grant execute on function is_member(), is_admin() to authenticated;
 
