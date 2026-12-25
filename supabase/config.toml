@@ -1,0 +1,5 @@
+# Read by Supabase's GitHub integration when changes are pushed to main.
+project_id = "shackbuilt-production"
+
+[functions.add-member]
+verify_jwt = true
