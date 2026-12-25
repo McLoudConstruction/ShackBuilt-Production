@@ -1,16 +1,17 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { db, run, type Data, type Ev, type Meeting as M, type Snapshot } from './db'
 import { Attendees } from './Attendees'
-import { addDays, agenda, today, week } from './logic'
+import { addDays, agenda, fmt, today, week } from './logic'
+import { AddTodo } from './Schedule'
 import { asText, makePdf } from './pdf'
-import { Add, addTask, Field, TaskRow } from './ui'
+import { Add, addTask, Field, TaskRow, Team } from './ui'
 
 function Past({ m, s }: { m: M; s: Snapshot }) {
   return <>
     <section><p>Led by {m.lead || '—'} · {m.attendees || 'No attendees recorded'}</p></section>
     {s.jobs.map(j => <section key={j.id}><h3>{j.name}</h3>
       {j.blockers && <p>{j.blockers}</p>}
-      {[...j.done, ...j.next].map(t => <p key={t.id}>{t.done_at ? '☑' : '☐'} {t.title}</p>)}
+      {[...j.done, ...j.next, ...j.todos ?? []].map(t => <p key={t.id}>{t.done_at ? '☑' : '☐'} {t.title}<small> {[t.who, t.scheduled_date && fmt(t.scheduled_date)].filter(Boolean).join(' · ')}</small></p>)}
       {j.meetingNotes && <p className="muted">{j.meetingNotes}</p>}</section>)}
     {!!s.events.length && <section><h3>Kickoffs and handovers</h3>{s.events.map(e => <p key={e.id}>{[e.job, e.pm, e.event_date, e.details].filter(Boolean).join(' · ')}</p>)}</section>}
     <section><h3>Action items and notes</h3><p className="pre">{m.notes || 'None'}</p></section>
@@ -35,6 +36,7 @@ function Events({ data, m, section, title, dateLabel }: { data: Data; m: M; sect
 export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) => void }) {
   const [pick, setPick] = useState('')
   const [msg, setMsg] = useState('')
+  const { admin } = useContext(Team)
   const open = data.meetings.filter(m => !m.closed_at).pop()
   const m = data.meetings.find(x => x.id === pick) ?? open ?? data.meetings[data.meetings.length - 1]
   const lastDate = data.meetings[data.meetings.length - 1]?.meeting_date
@@ -59,8 +61,11 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
         <p className="muted">{[j.pm && `PM: ${j.pm}`, j.target_date && `Finish: ${j.target_date}`].filter(Boolean).join(' · ')}</p>
         <Field area label="Status and blockers" value={j.blockers} onSave={blockers => run(db.from('jobs').update({ blockers }).eq('id', j.id))} />
         <h3>Completed this week</h3>{j.done.map(t => <TaskRow key={t.id} t={t} />)}
-        <h3>To complete next week</h3>{j.next.map(t => <TaskRow key={t.id} t={t} />)}
+        <h3>To complete next week</h3>{j.next.map(t => <TaskRow key={t.id} t={t} plan />)}
         <Add placeholder="Add a line item" onAdd={addTask('weekly', j.id)} />
+        <h3>To Dos</h3>{j.todos?.map(t => <TaskRow key={t.id} t={t} />)}
+        {!j.todos?.length && <p className="muted">None for this job.</p>}
+        {admin && <AddTodo jobs={data.jobs} jobId={j.id} />}
         <Field area label="Meeting notes" value={j.meetingNotes} onSave={note => run(db.rpc('set_job_note', { meeting: m.id, job: j.id, note }))} />
       </section>)}
       <Events data={data} m={m} section="kick" title="Kicking off next week" dateLabel="Kickoff date" />

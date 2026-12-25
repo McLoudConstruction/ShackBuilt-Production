@@ -15,3 +15,6 @@ In the Supabase project: Project Settings > Integrations > GitHub. Pick this rep
 
 After that, a push to `main` applies new files in `supabase/migrations/` and deploys the functions listed in `supabase/config.toml`.
 Make database changes by adding a new migration file; never edit one that has already run.
+
+## Notifications
+In-app notices work out of the box. Email is off until configured; see `docs/notifications.md`.

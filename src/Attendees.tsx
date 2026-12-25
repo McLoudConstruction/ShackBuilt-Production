@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Member } from './db'
+import { displayName } from './logic'
 
-export const displayName = (m: Member) => m.name || m.email.split('@')[0]
 const split = (v: string) => v.split(',').map(s => s.trim()).filter(Boolean)
 
 /** Check off who is present. Saved as a list of names, so history, PDF and text copy read it as before. */

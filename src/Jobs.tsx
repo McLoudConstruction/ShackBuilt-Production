@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { db, run, type Data, type Job, type Photo } from './db'
-import { fmt } from './logic'
-import { Add, addTask, Field, TaskRow } from './ui'
+import { byDate, fmt } from './logic'
+import { AddTodo } from './Schedule'
+import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
 async function shrink(file: File): Promise<Blob> {
@@ -49,6 +50,7 @@ export function JobDetail({ data, job, back }: { data: Data; job: Job; back: () 
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
   const photos = data.photos.filter(p => p.job_id === job.id)
+  const { admin } = useContext(Team)
   return <>
     <button className="link" onClick={back}>← All jobs</button>
     <section><h2>{job.name || 'Untitled job'}</h2><div className="grid">
@@ -58,13 +60,16 @@ export function JobDetail({ data, job, back }: { data: Data; job: Job; back: () 
       <Field label="PM" value={job.pm} onSave={pm => set({ pm })} />
       <label className="field"><span>Status</span><select value={job.status} onChange={e => set({ status: e.target.value as Job['status'] })}>
         <option value="upcoming">Upcoming</option><option value="active">Active</option><option value="complete">Complete</option></select></label>
-      <Field label="Target finish" type="date" value={job.target_date ?? ''} onSave={v => set({ target_date: v || null })} />
+      <DateField label="Kickoff date" value={job.kickoff_date} onSave={kickoff_date => set({ kickoff_date })} />
+      <DateField label="Target finish" value={job.target_date} onSave={target_date => set({ target_date })} />
       <Field area label="Job information" value={job.info} onSave={info => set({ info })} />
       <Field area label="Status and blockers" value={job.blockers} onSave={blockers => set({ blockers })} />
     </div>
       {job.address && <a href={`https://maps.google.com/?q=${encodeURIComponent(job.address)}`} target="_blank" rel="noreferrer">Open in Maps</a>}
     </section>
-    <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind === 'weekly').map(t => <TaskRow key={t.id} t={t} />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
+    <section><h3>To Dos</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
+      {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>
+    <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind === 'weekly').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
     <section><h3>Checklist</h3>{tasks.filter(t => t.kind === 'check').map(t => <TaskRow key={t.id} t={t} />)}<Add placeholder="Add a checklist item" onAdd={addTask('check', job.id)} /></section>
     <Photos jobId={job.id} photos={photos} />
     <button className="danger" onClick={async () => {
@@ -84,7 +89,7 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
-      <span className="muted">{[j.client, j.pm && `PM: ${j.pm}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
+      <span className="muted">{[j.client, j.pm && `PM: ${j.pm}`, j.status === 'upcoming' && j.kickoff_date && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
     </button>)}
   </>
 }

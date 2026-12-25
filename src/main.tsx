@@ -2,11 +2,13 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Session } from '@supabase/supabase-js'
 import { db, run, useData } from './db'
+import { Dashboard } from './Dashboard'
 import { JobDetail, JobList } from './Jobs'
+import { Schedule } from './Schedule'
 import { Meeting } from './Meeting'
 import { Settings } from './Settings'
 import { UserMenu } from './UserMenu'
-import { Add, addTask, TaskRow } from './ui'
+import { Add, addTask, TaskRow, Team } from './ui'
 import './style.css'
 
 const TRADES = ['Carpentry', 'Concrete', 'Drywall', 'Electrical', 'Flooring', 'HVAC', 'Insulation', 'Painting', 'Plumbing', 'Roofing', 'Siding', 'Tile']
@@ -28,7 +30,7 @@ function SignIn() {
 
 function App({ email }: { email: string }) {
   const data = useData()
-  const [tab, setTab] = useState<'meeting' | 'jobs' | 'checklist' | 'settings'>('meeting')
+  const [tab, setTab] = useState<'dashboard' | 'schedule' | 'meeting' | 'jobs' | 'checklist' | 'settings'>('dashboard')
   const [jobId, setJobId] = useState('')
   const [allowed, setAllowed] = useState<boolean | null>(null)
   useEffect(() => { db.rpc('is_member').then(({ data }) => setAllowed(!!data)) }, [])
@@ -37,12 +39,16 @@ function App({ email }: { email: string }) {
   if (!data || allowed === null) return <main><p>Loading…</p></main>
   const job = data.jobs.find(j => j.id === jobId)
   const me = data.members.find(m => m.email === email)
-  return <>
+  const admin = me?.role === 'admin'
+  const unread = data.notifications.filter(n => !n.read_at).length
+  return <Team.Provider value={{ members: data.members, admin }}>
     <div className="brand"><img src="/logo.png" alt="Shack Built" /><UserMenu name={me?.name || email.split('@')[0]} settings={() => { setTab('settings'); setJobId(''); scrollTo(0, 0) }} /></div>
     <main>
-    <nav>{(['meeting', 'jobs', 'checklist'] as const).map(t => <button key={t} className={t === tab ? 'primary' : ''} onClick={() => { setTab(t); setJobId('') }}>{t[0].toUpperCase() + t.slice(1)}</button>)}</nav>
+    <nav>{(['dashboard', 'schedule', 'meeting', 'jobs', 'checklist'] as const).map(t => <button key={t} className={t === tab ? 'primary' : ''} onClick={() => { setTab(t); setJobId('') }}>{t[0].toUpperCase() + t.slice(1)}{t === 'dashboard' && unread > 0 && <span className="badge" aria-label={`${unread} unread`}>{unread}</span>}</button>)}</nav>
     <datalist id="trades">{TRADES.map(t => <option key={t} value={t} />)}</datalist>
     <datalist id="jobnames">{data.jobs.map(j => <option key={j.id} value={j.name} />)}</datalist>
+    {tab === 'dashboard' && <Dashboard data={data} email={email} openJob={openJob} />}
+    {tab === 'schedule' && <Schedule data={data} email={email} />}
     {tab === 'meeting' && <Meeting data={data} openJob={openJob} />}
     {tab === 'jobs' && (job ? <JobDetail key={job.id} data={data} job={job} back={() => setJobId('')} /> : <JobList data={data} open={setJobId} />)}
     {tab === 'checklist' && <>
@@ -54,7 +60,7 @@ function App({ email }: { email: string }) {
     </>}
     {tab === 'settings' && <Settings members={data.members} email={email} />}
   </main>
-  </>
+  </Team.Provider>
 }
 
 function Root() {

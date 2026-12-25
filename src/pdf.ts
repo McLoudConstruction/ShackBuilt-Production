@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import type { Meeting, Snapshot, Task } from './db'
-import { addDays, week } from './logic'
+import { addDays, fmt, week } from './logic'
 
 async function logo() {
   const img = new Image(); img.src = '/logo.png'; await img.decode()
@@ -18,7 +18,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
   const lines = (n: number) => { doc.setDrawColor(150); doc.setLineWidth(.6); for (let i = 0; i < n; i++) { room(22); y += 22; doc.line(L + 10, y, R, y) } }
   const box = (t: Task) => {
     room(t.note ? 44 : 18); y += 4
-    const who = [t.assignee && `Assigned: ${t.assignee}`, t.internal && `Internal: ${t.internal}`].filter(Boolean).join('; ')
+    const who = [t.assignee && `Trade/PM: ${t.assignee}`, t.who && `Assigned: ${t.who}`, t.internal && `Internal: ${t.internal}`, t.scheduled_date && `Scheduled: ${fmt(t.scheduled_date)}`].filter(Boolean).join('; ')
     text(t.title + (who ? `   (${who})` : ''), 10, 'normal', L + 24)
     doc.setDrawColor(40); doc.setLineWidth(.8); doc.rect(L + 8, y - 9, 9, 9)
     if (t.done_at) { doc.line(L + 10, y - 5, L + 12, y - 2); doc.line(L + 12, y - 2, L + 15, y - 7) }
@@ -39,6 +39,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
     for (const [label, list] of [['Completed this week', j.done], ['To complete next week', j.next]] as const) {
       y += 4; text(label, 9, 'bold'); list.forEach(box); if (!list.length) lines(1)
     }
+    if (j.todos?.length) { y += 4; text('To Dos', 9, 'bold'); j.todos.forEach(box) }
     y += 4; text('Meeting notes', 9, 'bold'); if (j.meetingNotes) text(j.meetingNotes, 10, 'normal', L + 10); lines(3)
   }
   for (const [section, title, label] of [['kick', 'KICKING OFF NEXT WEEK', 'Kickoff date'], ['meet', 'KICKOFF AND HANDOVER MEETINGS', 'Meeting date']] as const) {
@@ -60,9 +61,9 @@ export async function makePdf(m: Meeting, s: Snapshot) {
 }
 
 export function asText(m: Meeting, s: Snapshot) {
-  const task = (t: Task) => `   ${t.done_at ? '[x]' : '[ ]'} ${t.title}${t.assignee ? ` (${t.assignee})` : ''}${t.internal ? ` [internal: ${t.internal}]` : ''}${t.note ? `: ${t.note}` : ''}`
+  const task = (t: Task) => `   ${t.done_at ? '[x]' : '[ ]'} ${t.title}${t.assignee ? ` (${t.assignee})` : ''}${t.who ? ` @${t.who}` : ''}${t.scheduled_date ? ` ${fmt(t.scheduled_date)}` : ''}${t.internal ? ` [internal: ${t.internal}]` : ''}${t.note ? `: ${t.note}` : ''}`
   return [`Production Meeting ${m.meeting_date}`, '', 'Jobs',
-    ...s.jobs.flatMap(j => [`- ${[j.name, j.pm, j.target_date, j.blockers, j.meetingNotes].filter(Boolean).join(' | ')}`, ...j.done.map(task), ...j.next.map(task)]),
+    ...s.jobs.flatMap(j => [`- ${[j.name, j.pm, j.target_date, j.blockers, j.meetingNotes].filter(Boolean).join(' | ')}`, ...j.done.map(task), ...j.next.map(task), ...(j.todos ?? []).map(task)]),
     '', 'Kickoffs and handovers', ...s.events.map(e => `- ${[e.job, e.pm, e.event_date, e.details, e.notes].filter(Boolean).join(' | ')}`),
     '', 'Checklist', ...s.checklist.map(t => `- ${t.jobName}: ${t.title}${t.done_at ? ' (done)' : ''}`),
     '', 'Notes', m.notes].join('\n')

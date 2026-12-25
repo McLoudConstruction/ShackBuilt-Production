@@ -3,16 +3,17 @@ import { useCallback, useEffect, useState } from 'react'
 
 export const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
 
-export type Job = { id: string; name: string; client: string; address: string; pm: string; status: 'upcoming' | 'active' | 'complete'; target_date: string | null; info: string; blockers: string }
-export type Task = { id: string; job_id: string | null; kind: 'weekly' | 'check'; title: string; note: string; assignee: string; internal: string; done_at: string | null }
+export type Job = { id: string; name: string; client: string; address: string; pm: string; status: 'upcoming' | 'active' | 'complete'; kickoff_date: string | null; target_date: string | null; info: string; blockers: string }
+export type Task = { id: string; job_id: string | null; kind: 'weekly' | 'check' | 'todo'; title: string; note: string; assignee: string; internal: string; done_at: string | null; assigned_to: string | null; scheduled_date: string | null; who?: string }
 export type Meeting = { id: string; meeting_date: string; lead: string; attendees: string; notes: string; job_notes: Record<string, string>; closed_at: string | null; snapshot: Snapshot | null }
 export type Ev = { id: string; meeting_id: string; section: 'kick' | 'meet'; job: string; pm: string; event_date: string | null; details: string; notes: string }
 export type Photo = { id: string; job_id: string; path: string; caption: string; created_at: string }
 export type Member = { email: string; name: string; role: 'admin' | 'member' }
-export type Data = { members: Member[]; jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
-export type Snapshot = { jobs: (Job & { done: Task[]; next: Task[]; meetingNotes: string })[]; events: Ev[]; checklist: (Task & { jobName: string })[] }
+export type Notice = { id: string; recipient: string; task_id: string | null; kind: 'assigned' | 'rescheduled'; title: string; body: string; created_at: string; read_at: string | null }
+export type Data = { notifications: Notice[]; members: Member[]; jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
+export type Snapshot = { jobs: (Job & { done: Task[]; next: Task[]; todos?: Task[]; meetingNotes: string })[]; events: Ev[]; checklist: (Task & { jobName: string })[] }
 
-const order = { jobs: 'created_at', tasks: 'created_at', meetings: 'meeting_date', events: 'created_at', photos: 'created_at', members: 'email' } as const
+const order = { jobs: 'created_at', tasks: 'created_at', meetings: 'meeting_date', events: 'created_at', photos: 'created_at', members: 'email', notifications: 'created_at' } as const
 type Table = keyof typeof order
 
 /** Shows a failed request to the user instead of losing it silently. */
