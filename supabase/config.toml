@@ -4,5 +4,5 @@ project_id = "shackbuilt-production"
 [functions.add-member]
 verify_jwt = true
 
-[functions.send-notifications]
+[functions.send-push]
 verify_jwt = false # checks its own x-cron-secret header

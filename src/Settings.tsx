@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { db, run, type Member } from './db'
+import { PushSettings } from './PushSettings'
 import { Field } from './ui'
 
 export function Settings({ members, email }: { members: Member[]; email: string }) {
@@ -13,6 +14,7 @@ export function Settings({ members, email }: { members: Member[]; email: string 
       <p>{me?.name || 'No name yet'}<br /><span className="muted">{email} · {admin ? 'Admin' : 'Member'}</span></p>
       {!admin && <p className="muted">Ask an admin to change your name.</p>}
     </section>
+    <PushSettings />
     <section><h2>Change password</h2>
       <form className="grid" onSubmit={async e => {
         e.preventDefault()

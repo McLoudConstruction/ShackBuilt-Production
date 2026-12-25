@@ -17,4 +17,4 @@ After that, a push to `main` applies new files in `supabase/migrations/` and dep
 Make database changes by adding a new migration file; never edit one that has already run.
 
 ## Notifications
-In-app notices work out of the box. Email is off until configured; see `docs/notifications.md`.
+In-app and phone push notifications. See `docs/notifications.md`.

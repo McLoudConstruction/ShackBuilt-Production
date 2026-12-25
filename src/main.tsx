@@ -7,6 +7,7 @@ import { JobDetail, JobList } from './Jobs'
 import { Schedule } from './Schedule'
 import { Meeting } from './Meeting'
 import { Settings } from './Settings'
+import { signOut } from './push'
 import { UserMenu } from './UserMenu'
 import { Add, addTask, TaskRow, Team } from './ui'
 import './style.css'
@@ -35,7 +36,7 @@ function App({ email }: { email: string }) {
   const [allowed, setAllowed] = useState<boolean | null>(null)
   useEffect(() => { db.rpc('is_member').then(({ data }) => setAllowed(!!data)) }, [])
   const openJob = (id: string) => { setJobId(id); setTab('jobs'); scrollTo(0, 0) }
-  if (allowed === false) return <main><p>Your account isn't on the team list yet. Ask an admin to add your email.</p><button onClick={() => db.auth.signOut()}>Sign out</button></main>
+  if (allowed === false) return <main><p>Your account isn't on the team list yet. Ask an admin to add your email.</p><button onClick={() => signOut()}>Sign out</button></main>
   if (!data || allowed === null) return <main><p>Loading…</p></main>
   const job = data.jobs.find(j => j.id === jobId)
   const me = data.members.find(m => m.email === email)

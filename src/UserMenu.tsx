@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { db } from './db'
+import { signOut } from './push'
 
 export function UserMenu({ name, settings }: { name: string; settings: () => void }) {
   const [open, setOpen] = useState(false)
@@ -15,7 +15,7 @@ export function UserMenu({ name, settings }: { name: string; settings: () => voi
     <button aria-expanded={open} onClick={() => setOpen(!open)}><span>{name}</span> ▾</button>
     {open && <div className="menu">
       <button onClick={() => { setOpen(false); settings() }}>Settings</button>
-      <button onClick={() => db.auth.signOut()}>Sign out</button>
+      <button onClick={() => signOut()}>Sign out</button>
     </div>}
   </div>
 }
