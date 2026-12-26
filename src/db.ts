@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 export const db = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
 
 export type Job = { id: string; name: string; client: string; address: string; pm: string; status: 'upcoming' | 'active' | 'complete'; kickoff_date: string | null; target_date: string | null; info: string; blockers: string; jobtread_id: string | null; jobtread_number: string; jobtread_closed: boolean; jobtread_synced_at: string | null }
-export type Task = { id: string; job_id: string | null; kind: 'weekly' | 'check' | 'todo'; title: string; note: string; assignee: string; internal: string; done_at: string | null; assigned_to: string | null; scheduled_date: string | null; start_time?: string | null; end_time?: string | null; who?: string }
+export type Task = { id: string; job_id: string | null; kind: 'weekly' | 'check' | 'todo'; title: string; note: string; assignee: string; internal: string; done_at: string | null; assigned_to: string | null; scheduled_date: string | null; start_time?: string | null; duration_minutes?: number | null; who?: string }
 export type Meeting = { id: string; meeting_date: string; lead: string; attendees: string; notes: string; job_notes: Record<string, string>; closed_at: string | null; snapshot: Snapshot | null }
 export type Ev = { id: string; meeting_id: string; section: 'kick' | 'meet'; job: string; pm: string; event_date: string | null; details: string; notes: string }
 export type Photo = { id: string; job_id: string; path: string; caption: string; created_at: string }

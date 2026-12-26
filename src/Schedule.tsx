@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type Job, type Task } from './db'
 import { addDays, byDate, clock, fmt, layout, today } from './logic'
-import { DateField, MemberSelect, TaskRow, Team, TimeField } from './ui'
+import { DateField, DurationSelect, MemberSelect, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
 export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check'; on?: string | null }) {
@@ -12,7 +12,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]
   const [who, setWho] = useState<string | null>(null)
   const [date, setDate] = useState<string | null>(on)
   const [start, setStart] = useState<string | null>(null)
-  const [end, setEnd] = useState<string | null>(null)
+  const [length, setLength] = useState<number | null>(null)
   useEffect(() => setDate(on), [on])
   const [busy, setBusy] = useState(false)
   if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New Assignment' : 'Add Task'}</button>
@@ -20,9 +20,9 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]
     e.preventDefault()
     if (!title.trim() || !job || busy) return
     setBusy(true)
-    const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date, start_time: start, end_time: end }))
+    const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date, start_time: start, duration_minutes: length }))
     setBusy(false)
-    if (ok) { setTitle(''); setStart(null); setEnd(null); setOpen(false) }
+    if (ok) { setTitle(''); setStart(null); setLength(null); setOpen(false) }
   }}>
     <label className="field wide"><span>{label}</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
     {!jobId && <label className="field"><span>Job</span><select value={job} onChange={e => setJob(e.target.value)} required>
@@ -33,7 +33,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]
     <MemberSelect label="Assigned to" value={who} onChange={setWho} />
     <DateField label="Scheduled" value={date} onSave={setDate} />
     <TimeField live label="Start time" value={start} onSave={setStart} />
-    <TimeField live label="End time" value={end} onSave={setEnd} />
+    <DurationSelect value={length} onChange={setLength} />
     <button className="primary" disabled={busy}>Add {label}</button>
     <button type="button" onClick={() => setOpen(false)}>Cancel</button>
   </form>

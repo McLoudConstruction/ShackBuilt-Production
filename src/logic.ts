@@ -18,12 +18,15 @@ export function clock(time: string) {
   return `${h % 12 || 12}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
 
+export const span = (m: number) => [Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ')
+
 export type Block<T> = { item: T; start: number; end: number; col: number; cols: number }
-/** Places timed items on a day grid, side by side where they overlap. Without a later end time, one hour. */
-export function layout<T extends { start_time?: string | null; end_time?: string | null }>(items: T[]): Block<T>[] {
+/** Places timed items on a day grid, side by side where they overlap. Without a duration, one hour. */
+export function layout<T extends { start_time?: string | null; duration_minutes?: number | null }>(items: T[]): Block<T>[] {
   const blocks = items.filter(t => t.start_time).map(item => {
-    const start = minutes(item.start_time!), end = item.end_time ? minutes(item.end_time) : 0
-    return { item, start, end: Math.min(1440, end > start ? Math.max(end, start + 30) : start + 60), col: 0, cols: 1 }
+    const start = minutes(item.start_time!)
+    // At least half an hour tall, so short items can still be read and tapped.
+    return { item, start, end: Math.min(1440, start + Math.max(30, item.duration_minutes ?? 60)), col: 0, cols: 1 }
   }).sort((a, b) => a.start - b.start || b.end - a.end)
   let group: Block<T>[] = [], ends: number[] = []
   const close = () => { group.forEach(b => b.cols = ends.length); group = []; ends = [] }

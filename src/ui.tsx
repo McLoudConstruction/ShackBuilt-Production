@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Task, type Job, type Member } from './db'
-import { clock, displayName, fmt, today } from './logic'
+import { clock, displayName, fmt, span, today } from './logic'
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
@@ -21,6 +21,16 @@ export function TimeField({ label, value, onSave, disabled, live }: { label: str
   const [v, setV] = useState(saved)
   useEffect(() => setV(saved), [saved])
   return <label className="field"><span>{label}</span><input type="time" value={v} disabled={disabled} onChange={e => { setV(e.target.value); if (live) onSave(e.target.value || null) }} onBlur={() => !live && v !== saved && onSave(v || null)} /></label>
+}
+
+const LENGTHS = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 600, 720]
+export function DurationSelect({ value, onChange, disabled }: { value: number | null | undefined; onChange: (v: number | null) => void; disabled?: boolean }) {
+  // Keeps an unlisted length (converted from an end time) selectable.
+  const options = value && !LENGTHS.includes(value) ? [...LENGTHS, value].sort((a, b) => a - b) : LENGTHS
+  return <label className="field"><span>Duration</span><select value={value ?? ''} disabled={disabled} onChange={e => onChange(e.target.value ? Number(e.target.value) : null)}>
+    <option value="">Not set</option>
+    {options.map(m => <option key={m} value={m}>{span(m)}</option>)}
+  </select></label>
 }
 
 export function MemberSelect({ label, value, onChange, disabled }: { label: string; value: string | null; onChange: (v: string | null) => void; disabled?: boolean }) {
@@ -108,14 +118,14 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
     <MemberSelect label="Assigned to" value={t.assigned_to} disabled={locked} onChange={assigned_to => set({ assigned_to })} />
     <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => set({ scheduled_date })} />
     <TimeField label="Start time" value={t.start_time} disabled={locked} onSave={start_time => set({ start_time })} />
-    <TimeField label="End time" value={t.end_time} disabled={locked} onSave={end_time => set({ end_time })} />
+    <DurationSelect value={t.duration_minutes} disabled={locked} onChange={duration_minutes => set({ duration_minutes })} />
   </>
   return <div className="task">
     <div className="line">
       <input type="checkbox" checked={!!t.done_at} aria-label={`Done: ${t.title}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
       <span className={t.done_at ? 'done' : ''}>{t.title}
         <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
-        {t.scheduled_date && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{fmt(t.scheduled_date)}{t.start_time && `, ${clock(t.start_time)}${t.end_time ? ' to ' + clock(t.end_time) : ''}`}</small>}
+        {t.scheduled_date && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{fmt(t.scheduled_date)}{t.start_time && `, ${clock(t.start_time)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`}</small>}
       </span>
       <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>
     </div>
