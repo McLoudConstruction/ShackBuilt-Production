@@ -23,6 +23,36 @@ export function MemberSelect({ label, value, onChange, disabled }: { label: stri
   </select></label>
 }
 
+/** Browser speech-to-text, offered on computers only. Phones have a microphone on the keyboard. */
+const Speech = matchMedia('(hover: hover) and (pointer: fine)').matches
+  ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null
+
+function Dictate({ label, onText }: { label: string; onText: (text: string) => void }) {
+  const [on, setOn] = useState(false)
+  const [error, setError] = useState('')
+  const rec = useRef<any>(null), send = useRef(onText)
+  send.current = onText
+  useEffect(() => () => { if (rec.current) { rec.current.onresult = null; rec.current.abort() } }, [])
+  if (!Speech) return null
+  const toggle = () => {
+    if (on) return rec.current.stop()
+    const r = rec.current = new Speech()
+    r.lang = 'en-US'; r.continuous = true
+    r.onresult = (e: any) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) send.current(e.results[i][0].transcript.trim())
+    }
+    r.onerror = (e: any) => {
+      if (e.error !== 'aborted' && e.error !== 'no-speech') setError(e.error === 'not-allowed' ? 'Allow microphone access in your browser to dictate.' : "Dictation didn't work in this browser.")
+    }
+    r.onend = () => setOn(false)
+    setError(''); setOn(true); r.start()
+  }
+  return <span className="dictate">
+    <button type="button" aria-pressed={on} aria-label={`${on ? 'Stop dictating' : 'Dictate'} ${label}`} onClick={toggle}>{on ? '■ Stop' : '🎤 Dictate'}</button>
+    {error && <small role="alert">{error}</small>}
+  </span>
+}
+
 /** Input that saves when you pause or leave it, and takes teammates' changes only while you're not typing. */
 export function Field({ label, value, onSave, area, type = 'text', placeholder, list }: {
   label: string; value: string; onSave: (v: string) => void; area?: boolean; type?: string; placeholder?: string; list?: string
@@ -33,16 +63,20 @@ export function Field({ label, value, onSave, area, type = 'text', placeholder, 
   useEffect(() => { if (!focused.current && pending.current === null) setV(value) }, [value])
   const flush = () => { clearTimeout(timer.current); if (pending.current !== null) { save.current(pending.current); pending.current = null } }
   useEffect(() => flush, [])
+  const latest = useRef(v)
+  latest.current = v
+  const change = (next: string) => {
+    latest.current = next
+    setV(next); pending.current = next
+    clearTimeout(timer.current); timer.current = window.setTimeout(flush, 700)
+  }
   const props = {
     value: v, placeholder, 'aria-label': label,
     onFocus: () => { focused.current = true },
     onBlur: () => { focused.current = false; flush() },
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setV(e.target.value); pending.current = e.target.value
-      clearTimeout(timer.current); timer.current = window.setTimeout(flush, 700)
-    },
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(e.target.value),
   }
-  return <label className={area ? 'field wide' : 'field'}><span>{label}</span>{area ? <textarea rows={2} {...props} /> : <input type={type} list={list} {...props} />}</label>
+  return <label className={area ? 'field wide' : 'field'}><span>{label}</span>{area ? <><textarea rows={2} {...props} /><Dictate label={label} onText={text => change([latest.current.trimEnd(), text].filter(Boolean).join(' '))} /></> : <input type={type} list={list} {...props} />}</label>
 }
 
 export function Add({ placeholder, onAdd }: { placeholder: string; onAdd: (v: string) => Promise<boolean> }) {

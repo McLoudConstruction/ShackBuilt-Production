@@ -45,3 +45,4 @@ main>nav button{flex:1}
 .quick{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.quick>*{width:100%;margin:0}.quick>button{padding:12px}
 .quick form{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
 .exit{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;margin-bottom:4px}
+.dictate{display:flex;gap:8px;align-items:center;text-transform:none}.dictate button{font-size:13px;padding:4px 10px}.dictate button[aria-pressed=true]{background:var(--rust);border-color:var(--rust);color:#fff}
