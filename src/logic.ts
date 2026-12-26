@@ -36,12 +36,12 @@ export function agenda(data: Data, meeting: Meeting): Snapshot {
   const name = named(data.members)
   return {
     jobs: data.jobs.filter(j => j.status === 'active').map(j => {
-      const mine = data.tasks.filter(t => t.job_id === j.id && t.kind === 'weekly')
+      const mine = data.tasks.filter(t => t.job_id === j.id && t.kind !== 'todo')
       const todos = data.tasks.filter(t => t.job_id === j.id && t.kind === 'todo' && (!t.done_at || newly(t.done_at))).sort(byDate)
       return { ...j, done: mine.filter(t => newly(t.done_at)).map(name), next: mine.filter(t => !t.done_at).map(name), todos: todos.map(name), meetingNotes: meeting.job_notes[j.id] ?? '' }
     }),
     events: data.events.filter(e => e.meeting_id === meeting.id),
-    checklist: data.tasks.filter(t => t.kind === 'check' && (!t.done_at || newly(t.done_at)))
+    checklist: data.tasks.filter(t => t.kind === 'check' && !t.job_id && (!t.done_at || newly(t.done_at)))
       .map(t => ({ ...name(t), jobName: data.jobs.find(j => j.id === t.job_id)?.name ?? 'General' }))
       .sort((a, b) => a.jobName.localeCompare(b.jobName)),
   }

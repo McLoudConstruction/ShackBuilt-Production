@@ -4,7 +4,7 @@ import { AddTodo } from './Schedule'
 import { TaskRow } from './ui'
 
 export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { data: Data; email: string; openJob: (id: string) => void; openMeeting: () => void; openTasks: () => void }) {
-  const openCount = data.tasks.filter(t => t.kind === 'check' && !t.done_at).length
+  const openCount = data.tasks.filter(t => t.kind !== 'todo' && !t.done_at).length
   const active = data.jobs.filter(j => j.status === 'active')
   const soon = kickingOff(data)
   const mine = data.tasks.filter(t => t.assigned_to === email && !t.done_at).sort(byDate)

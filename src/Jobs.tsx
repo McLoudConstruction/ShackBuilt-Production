@@ -53,9 +53,7 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
   const { admin } = useContext(Team)
   return <>
     <button className="link" onClick={back}>← {backLabel}</button>
-    <section><h2>{job.name || 'Untitled job'}</h2><h3>Tasks</h3>
-      {tasks.filter(t => t.kind === 'check').map(t => <TaskRow key={t.id} t={t} />)}
-      <AddTodo key={job.id} kind="check" jobs={data.jobs} jobId={job.id} /></section>
+    <section><h2>{job.name || 'Untitled job'}</h2></section>
     <section><h3>Job details</h3><div className="grid">
       <Field label="Job name" value={job.name} onSave={name => set({ name })} />
       <Field label="Client" value={job.client} onSave={client => set({ client })} />
@@ -70,9 +68,9 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
     </div>
       {job.address && <a href={`https://maps.google.com/?q=${encodeURIComponent(job.address)}`} target="_blank" rel="noreferrer">Open in Maps</a>}
     </section>
-    <section><h3>To Dos</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
+    <section><h3>Work Orders</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>
-    <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind === 'weekly').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
+    <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
     <Photos jobId={job.id} photos={photos} />
     <button className="danger" onClick={async () => {
       if (!confirm(`Delete ${job.name || 'this job'} with its tasks and photos? This can't be undone.`)) return

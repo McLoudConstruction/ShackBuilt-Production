@@ -39,7 +39,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
     for (const [label, list] of [['Completed this week', j.done], ['To complete next week', j.next]] as const) {
       y += 4; text(label, 9, 'bold'); list.forEach(box); if (!list.length) lines(1)
     }
-    if (j.todos?.length) { y += 4; text('To Dos', 9, 'bold'); j.todos.forEach(box) }
+    if (j.todos?.length) { y += 4; text('Work Orders', 9, 'bold'); j.todos.forEach(box) }
     y += 4; text('Meeting notes', 9, 'bold'); if (j.meetingNotes) text(j.meetingNotes, 10, 'normal', L + 10); lines(3)
   }
   for (const [section, title, label] of [['kick', 'KICKING OFF NEXT WEEK', 'Kickoff date'], ['meet', 'KICKOFF AND HANDOVER MEETINGS', 'Meeting date']] as const) {
