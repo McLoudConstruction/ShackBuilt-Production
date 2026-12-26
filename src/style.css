@@ -34,7 +34,11 @@ button.title{border:0;padding:0;font-weight:700;font-size:18px;text-align:left}
 .attendees label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:4px;padding:8px 12px;cursor:pointer}.attendees input{width:20px;height:20px;flex:none}
 .badge{display:inline-block;margin-left:6px;min-width:18px;border-radius:9px;background:var(--rust);color:#fff;font-size:12px;padding:0 5px}
 .late{color:var(--rust);font-weight:600}
-.plan{display:flex;gap:8px;margin-left:32px}.plan .field{flex:1;min-width:0}.plan .field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-left:32px}
+/* iOS gives date inputs their own width and height; this makes them match the other fields. */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%}
+input[type=date],select{height:42px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .item{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;text-align:left;color:var(--ink)}
 .todo{margin-top:8px}
 main>nav button{flex:1}
