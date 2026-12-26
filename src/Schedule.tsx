@@ -39,7 +39,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]
   </form>
 }
 
-const HOUR = 56 // pixels, matches .grid-day in style.css
+const HOUR = 36 // pixels, matches .grid-day in style.css
 
 /** A calendar day: untimed assignments on top, the rest on a scrollable hour grid. */
 function DayView({ items, day, setDay, jobName }: { items: Task[]; day: string; setDay: (d: string) => void; jobName: (t: Task) => string }) {
