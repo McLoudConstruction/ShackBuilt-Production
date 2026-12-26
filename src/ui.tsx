@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Task, type Job, type Member } from './db'
-import { displayName, fmt, today } from './logic'
+import { clock, displayName, fmt, today } from './logic'
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
@@ -13,6 +13,14 @@ export function DateField({ label, value, onSave, disabled }: { label: string; v
     setV(next)
     if (!next || next >= '2000') onSave(next || null)
   }} /></label>
+}
+
+/** Saves on leaving the field, so half-typed times don't notify anyone. */
+export function TimeField({ label, value, onSave, disabled, live }: { label: string; value: string | null | undefined; onSave: (v: string | null) => void; disabled?: boolean; live?: boolean }) {
+  const saved = value?.slice(0, 5) ?? ''
+  const [v, setV] = useState(saved)
+  useEffect(() => setV(saved), [saved])
+  return <label className="field"><span>{label}</span><input type="time" value={v} disabled={disabled} onChange={e => { setV(e.target.value); if (live) onSave(e.target.value || null) }} onBlur={() => !live && v !== saved && onSave(v || null)} /></label>
 }
 
 export function MemberSelect({ label, value, onChange, disabled }: { label: string; value: string | null; onChange: (v: string | null) => void; disabled?: boolean }) {
@@ -99,13 +107,15 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
   const scheduling = <>
     <MemberSelect label="Assigned to" value={t.assigned_to} disabled={locked} onChange={assigned_to => set({ assigned_to })} />
     <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => set({ scheduled_date })} />
+    <TimeField label="Start time" value={t.start_time} disabled={locked} onSave={start_time => set({ start_time })} />
+    <TimeField label="End time" value={t.end_time} disabled={locked} onSave={end_time => set({ end_time })} />
   </>
   return <div className="task">
     <div className="line">
       <input type="checkbox" checked={!!t.done_at} aria-label={`Done: ${t.title}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
       <span className={t.done_at ? 'done' : ''}>{t.title}
         <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
-        {t.scheduled_date && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{fmt(t.scheduled_date)}</small>}
+        {t.scheduled_date && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{fmt(t.scheduled_date)}{t.start_time && `, ${clock(t.start_time)}${t.end_time ? ' to ' + clock(t.end_time) : ''}`}</small>}
       </span>
       <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>
     </div>

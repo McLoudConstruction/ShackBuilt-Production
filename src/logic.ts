@@ -8,7 +8,35 @@ export function named(members: Member[]) {
     return m ? { ...t, who: displayName(m) } : t
   }
 }
-export const byDate = (a: { scheduled_date: string | null }, b: { scheduled_date: string | null }) => (a.scheduled_date ?? '9999').localeCompare(b.scheduled_date ?? '9999')
+type When = { scheduled_date: string | null; start_time?: string | null }
+/** By date, then time. Undated items go last; items with no time come first in their day. */
+export const byDate = (a: When, b: When) => (a.scheduled_date ?? '9999').localeCompare(b.scheduled_date ?? '9999') || (a.start_time ?? '').localeCompare(b.start_time ?? '')
+
+export const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+export function clock(time: string) {
+  const m = minutes(time), h = Math.floor(m / 60)
+  return `${h % 12 || 12}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+export type Block<T> = { item: T; start: number; end: number; col: number; cols: number }
+/** Places timed items on a day grid, side by side where they overlap. Without a later end time, one hour. */
+export function layout<T extends { start_time?: string | null; end_time?: string | null }>(items: T[]): Block<T>[] {
+  const blocks = items.filter(t => t.start_time).map(item => {
+    const start = minutes(item.start_time!), end = item.end_time ? minutes(item.end_time) : 0
+    return { item, start, end: Math.min(1440, end > start ? Math.max(end, start + 30) : start + 60), col: 0, cols: 1 }
+  }).sort((a, b) => a.start - b.start || b.end - a.end)
+  let group: Block<T>[] = [], ends: number[] = []
+  const close = () => { group.forEach(b => b.cols = ends.length); group = []; ends = [] }
+  for (const b of blocks) {
+    if (ends.length && b.start >= Math.max(...ends)) close()
+    const free = ends.findIndex(e => e <= b.start)
+    b.col = free < 0 ? ends.length : free
+    ends[b.col] = b.end
+    group.push(b)
+  }
+  close()
+  return blocks
+}
 
 /** Upcoming jobs starting within `days` (or already past their date). Falls back to the date entered in a meeting. */
 export function kickingOff(data: Data, days = 30) {
