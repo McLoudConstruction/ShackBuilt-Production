@@ -16,6 +16,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
   const [length, setLength] = useState<number | null>(null)
   useEffect(() => setDate(on), [on])
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
   if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New Assignment' : 'Add Task'}</button>
   return <form className="grid todo" onSubmit={async e => {
     e.preventDefault()
@@ -23,6 +24,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     setBusy(true)
     const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date, start_time: start, duration_minutes: length }))
     setBusy(false)
+    setFailed(!ok)
     if (ok) { setTitle(''); setStart(null); setLength(null); close() }
   }}>
     <label className="field wide"><span>{label}</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
@@ -37,7 +39,15 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     <DurationSelect value={length} onChange={setLength} />
     <button className="primary" disabled={busy}>Add {label}</button>
     <button type="button" onClick={close}>Cancel</button>
+    {failed && <p role="alert" className="wide late">That didn't save. Check your connection and try again.</p>}
   </form>
+}
+
+/** A popup over the page. The browser keeps focus inside it and closes it on Escape. */
+function Modal({ label, onClose, children }: { label: string; onClose: () => void; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => { if (!ref.current?.open) ref.current?.showModal() }, [])
+  return <dialog ref={ref} aria-label={label} onClose={onClose}><h2>{label}</h2>{children}</dialog>
 }
 
 const HOUR = 36 // pixels, matches .grid-day in style.css
@@ -118,10 +128,10 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
         <option value={email}>My items</option><option value="">Everyone</option>
         {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{m.name || m.email}</option>)}
       </select>
-      {admin && <button className="plus" aria-label="New Assignment" title="New Assignment" aria-expanded={adding} onClick={() => setAdding(!adding)}>+</button>}
+      {admin && <button className="plus" aria-label="New Assignment" title="New Assignment" aria-haspopup="dialog" onClick={() => setAdding(true)}>+</button>}
       {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
     </div>
-    {admin && adding && <section><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></section>}
+    {admin && adding && <Modal label="New Assignment" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></Modal>}
     {view === 'day'
       ? <DayView items={mine} day={day} setDay={setDay} jobName={jobName} />
       : <ListView items={mine.filter(t => showDone || !t.done_at)} jobName={jobName} />}

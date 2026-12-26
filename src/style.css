@@ -35,10 +35,10 @@ button.title{border:0;padding:0;font-weight:700;font-size:18px;text-align:left}
 .badge{display:inline-block;margin-left:6px;min-width:18px;border-radius:9px;background:var(--rust);color:#fff;font-size:12px;padding:0 5px}
 .late{color:var(--rust);font-weight:600}
 .plan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-left:32px}
-/* iOS gives date inputs their own width and height; this makes them match the other fields. */
-input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%}
-input[type=date],select{height:42px}
-input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+/* iOS gives date and time inputs their own width and height; this makes them match the other fields. */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;max-width:100%}
+input[type=date],input[type=time],select{height:42px}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .item{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;text-align:left;color:var(--ink)}
 .todo{margin-top:8px}
 main>nav button{flex:1}
@@ -58,3 +58,6 @@ main>nav button{flex:1}
 .block.done{background:#8b9794;color:#fff}
 .now{position:absolute;left:58px;right:0;height:2px;background:var(--rust);pointer-events:none}.now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--rust)}
 .tabs .who{width:auto;max-width:40%;margin-left:auto}.tabs .plus{width:42px;height:42px;padding:0;font-size:24px;line-height:1}
+dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:8px;padding:14px;color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}dialog .todo{margin-top:0}
+html:has(dialog[open]){overflow:hidden}
