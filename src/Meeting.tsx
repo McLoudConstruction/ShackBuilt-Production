@@ -63,7 +63,7 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
         <h3>Completed this week</h3>{j.done.map(t => <TaskRow key={t.id} t={t} />)}
         <h3>To complete next week</h3>{j.next.map(t => <TaskRow key={t.id} t={t} plan />)}
         <Add placeholder="Add a line item" onAdd={addTask('weekly', j.id)} />
-        <h3>Work Orders</h3>{j.todos?.map(t => <TaskRow key={t.id} t={t} />)}
+        <h3>Assignments</h3>{j.todos?.map(t => <TaskRow key={t.id} t={t} />)}
         {!j.todos?.length && <p className="muted">None for this job.</p>}
         {admin && <AddTodo jobs={data.jobs} jobId={j.id} />}
         <Field area label="Meeting notes" value={j.meetingNotes} onSave={note => run(db.rpc('set_job_note', { meeting: m.id, job: j.id, note }))} />

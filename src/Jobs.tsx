@@ -68,7 +68,7 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
     </div>
       {job.address && <a href={`https://maps.google.com/?q=${encodeURIComponent(job.address)}`} target="_blank" rel="noreferrer">Open in Maps</a>}
     </section>
-    <section><h3>Work Orders</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
+    <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>
     <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
     <Photos jobId={job.id} photos={photos} />

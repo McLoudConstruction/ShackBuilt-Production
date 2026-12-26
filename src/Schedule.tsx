@@ -3,16 +3,16 @@ import { db, run, type Data, type Job, type Task } from './db'
 import { addDays, byDate, today } from './logic'
 import { DateField, MemberSelect, TaskRow } from './ui'
 
-/** A Work Order (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
+/** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
 export function AddTodo({ jobs, jobId, kind = 'todo' }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check' }) {
-  const label = kind === 'todo' ? 'Work Order' : 'Task'
+  const label = kind === 'todo' ? 'Assignment' : 'Task'
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [job, setJob] = useState(jobId ?? '')
   const [who, setWho] = useState<string | null>(null)
   const [date, setDate] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New Work Order' : 'Add Task'}</button>
+  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New Assignment' : 'Add Task'}</button>
   return <form className="grid todo" onSubmit={async e => {
     e.preventDefault()
     if (!title.trim() || !job || busy) return
@@ -38,7 +38,7 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
   const me = data.members.find(m => m.email === email)
   const [who, setWho] = useState(email)
   const jobName = (t: Task) => data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'
-  // Open items that are Work Orders, or anything someone has assigned or dated.
+  // Open items that are Assignments, or anything someone has assigned or dated.
   const items = data.tasks
     .filter(t => !t.done_at && (t.kind === 'todo' || t.assigned_to || t.scheduled_date))
     .filter(t => !who || t.assigned_to === who).sort(byDate)
