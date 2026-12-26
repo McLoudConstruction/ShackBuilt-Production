@@ -8,7 +8,7 @@ import { Add, addTask, Field, TaskRow, Team } from './ui'
 
 function Past({ m, s }: { m: M; s: Snapshot }) {
   return <>
-    <section><p>Led by {m.lead || '—'} · {m.attendees || 'No attendees recorded'}</p></section>
+    <section><p>{m.attendees || 'No attendees recorded'}</p></section>
     {s.jobs.map(j => <section key={j.id}><h3>{j.name}</h3>
       {j.blockers && <p>{j.blockers}</p>}
       {[...j.done, ...j.next, ...j.todos ?? []].map(t => <p key={t.id}>{t.done_at ? '☑' : '☐'} {t.title}<small> {[t.who, t.scheduled_date && fmt(t.scheduled_date)].filter(Boolean).join(' · ')}</small></p>)}
@@ -51,7 +51,6 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
     </header>
     {m.closed_at ? <Past m={m} s={s} /> : <div key={m.id}>
       <section><div className="grid">
-        <Field label="Led by" value={m.lead} onSave={lead => set({ lead })} />
         <Attendees members={data.members} value={m.attendees} onSave={attendees => set({ attendees })} />
       </div></section>
       <h2>Jobs <small>{week(m.meeting_date)}</small></h2>

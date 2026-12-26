@@ -27,7 +27,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
   const head = (t: string) => { room(120); y += 16; text(t, 12, 'bold'); y += 5; doc.setDrawColor(48, 82, 78); doc.setLineWidth(1.5); doc.line(L, y, R, y) }
   try { const img = await logo(); doc.addImage(img, 'PNG', L, y, 200, 200 * img.naturalHeight / img.naturalWidth); y += 200 * img.naturalHeight / img.naturalWidth } catch { text('Shack Built', 11, 'bold') }
   y += 8; text('Production Meeting', 18, 'bold'); y += 4
-  text(`Date: ${m.meeting_date}     Led by: ${m.lead || '______________'}`)
+  text(`Date: ${m.meeting_date}`)
   text(`Attendees: ${m.attendees || '______________________________'}`)
   head(`JOBS   ${week(m.meeting_date)}`)
   if (!s.jobs.length) { text('No active jobs.', 10, 'italic'); lines(2) }
