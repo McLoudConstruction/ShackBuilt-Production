@@ -4,9 +4,10 @@ import { addDays, byDate, clock, fmt, layout, today } from './logic'
 import { DateField, DurationSelect, MemberSelect, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
-export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check'; on?: string | null }) {
+export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check'; on?: string | null; onClose?: () => void }) {
   const label = kind === 'todo' ? 'Assignment' : 'Task'
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(!!onClose) // with onClose, the caller supplies the button
+  const close = () => { setOpen(false); onClose?.() }
   const [title, setTitle] = useState('')
   const [job, setJob] = useState(jobId ?? '')
   const [who, setWho] = useState<string | null>(null)
@@ -22,7 +23,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]
     setBusy(true)
     const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date, start_time: start, duration_minutes: length }))
     setBusy(false)
-    if (ok) { setTitle(''); setStart(null); setLength(null); setOpen(false) }
+    if (ok) { setTitle(''); setStart(null); setLength(null); close() }
   }}>
     <label className="field wide"><span>{label}</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
     {!jobId && <label className="field"><span>Job</span><select value={job} onChange={e => setJob(e.target.value)} required>
@@ -35,7 +36,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null }: { jobs: Job[]
     <TimeField live label="Start time" value={start} onSave={setStart} />
     <DurationSelect value={length} onChange={setLength} />
     <button className="primary" disabled={busy}>Add {label}</button>
-    <button type="button" onClick={() => setOpen(false)}>Cancel</button>
+    <button type="button" onClick={close}>Cancel</button>
   </form>
 }
 
@@ -107,6 +108,7 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
   const [view, setView] = useState<'day' | 'list'>('day')
   const [day, setDay] = useState(today)
   const [showDone, setShowDone] = useState(false)
+  const [adding, setAdding] = useState(false)
   const jobName = (t: Task) => data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'
   const mine = data.tasks.filter(t => t.kind === 'todo' && (!who || t.assigned_to === who)).sort(byDate)
   return <>
@@ -116,11 +118,12 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
         <option value={email}>My items</option><option value="">Everyone</option>
         {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{m.name || m.email}</option>)}
       </select>
+      {admin && <button className="plus" aria-label="New Assignment" title="New Assignment" aria-expanded={adding} onClick={() => setAdding(!adding)}>+</button>}
       {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
     </div>
+    {admin && adding && <section><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></section>}
     {view === 'day'
       ? <DayView items={mine} day={day} setDay={setDay} jobName={jobName} />
       : <ListView items={mine.filter(t => showDone || !t.done_at)} jobName={jobName} />}
-    {admin && <AddTodo jobs={data.jobs} on={view === 'day' ? day : null} />}
   </>
 }
