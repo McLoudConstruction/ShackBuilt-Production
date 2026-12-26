@@ -46,14 +46,17 @@ function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
   </section>
 }
 
-export function JobDetail({ data, job, back }: { data: Data; job: Job; back: () => void }) {
+export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
   const photos = data.photos.filter(p => p.job_id === job.id)
   const { admin } = useContext(Team)
   return <>
-    <button className="link" onClick={back}>← All jobs</button>
-    <section><h2>{job.name || 'Untitled job'}</h2><div className="grid">
+    <button className="link" onClick={back}>← {backLabel}</button>
+    <section><h2>{job.name || 'Untitled job'}</h2><h3>Tasks</h3>
+      {tasks.filter(t => t.kind === 'check').map(t => <TaskRow key={t.id} t={t} />)}
+      <AddTodo key={job.id} kind="check" jobs={data.jobs} jobId={job.id} /></section>
+    <section><h3>Job details</h3><div className="grid">
       <Field label="Job name" value={job.name} onSave={name => set({ name })} />
       <Field label="Client" value={job.client} onSave={client => set({ client })} />
       <Field label="Address" value={job.address} onSave={address => set({ address })} />
@@ -70,7 +73,6 @@ export function JobDetail({ data, job, back }: { data: Data; job: Job; back: () 
     <section><h3>To Dos</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>
     <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind === 'weekly').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
-    <section><h3>Checklist</h3>{tasks.filter(t => t.kind === 'check').map(t => <TaskRow key={t.id} t={t} />)}<Add placeholder="Add a checklist item" onAdd={addTask('check', job.id)} /></section>
     <Photos jobId={job.id} photos={photos} />
     <button className="danger" onClick={async () => {
       if (!confirm(`Delete ${job.name || 'this job'} with its tasks and photos? This can't be undone.`)) return

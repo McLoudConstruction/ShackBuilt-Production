@@ -3,31 +3,33 @@ import { db, run, type Data, type Job, type Task } from './db'
 import { addDays, byDate, today } from './logic'
 import { DateField, MemberSelect, TaskRow } from './ui'
 
-/** Admin form: a To Do on a job, optionally assigned and dated. */
-export function AddTodo({ jobs, jobId }: { jobs: Job[]; jobId?: string }) {
+/** A To Do (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
+export function AddTodo({ jobs, jobId, kind = 'todo' }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check' }) {
+  const label = kind === 'todo' ? 'To Do' : 'Task'
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [job, setJob] = useState(jobId ?? '')
   const [who, setWho] = useState<string | null>(null)
   const [date, setDate] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ New To Do</button>
+  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New To Do' : 'Add Task'}</button>
   return <form className="grid todo" onSubmit={async e => {
     e.preventDefault()
     if (!title.trim() || !job || busy) return
     setBusy(true)
-    const ok = await run(db.from('tasks').insert({ kind: 'todo', job_id: job, title: title.trim(), assigned_to: who, scheduled_date: date }))
+    const ok = await run(db.from('tasks').insert({ kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date }))
     setBusy(false)
     if (ok) { setTitle(''); setOpen(false) }
   }}>
-    <label className="field wide"><span>To Do</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
+    <label className="field wide"><span>{label}</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
     {!jobId && <label className="field"><span>Job</span><select value={job} onChange={e => setJob(e.target.value)} required>
       <option value="">Choose a job</option>
+      {kind === 'check' && <option value="general">General (no job)</option>}
       {jobs.filter(j => j.status !== 'complete').map(j => <option key={j.id} value={j.id}>{j.name || 'Untitled job'}</option>)}
     </select></label>}
     <MemberSelect label="Assigned to" value={who} onChange={setWho} />
     <DateField label="Scheduled" value={date} onSave={setDate} />
-    <button className="primary" disabled={busy}>Add To Do</button>
+    <button className="primary" disabled={busy}>Add {label}</button>
     <button type="button" onClick={() => setOpen(false)}>Cancel</button>
   </form>
 }

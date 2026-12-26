@@ -1,14 +1,20 @@
 import { db, run, type Data } from './db'
 import { byDate, fmt, kickingOff, today } from './logic'
+import { AddTodo } from './Schedule'
 import { TaskRow } from './ui'
 
-export function Dashboard({ data, email, openJob }: { data: Data; email: string; openJob: (id: string) => void }) {
+export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { data: Data; email: string; openJob: (id: string) => void; openMeeting: () => void; openTasks: () => void }) {
+  const openCount = data.tasks.filter(t => t.kind === 'check' && !t.done_at).length
   const active = data.jobs.filter(j => j.status === 'active')
   const soon = kickingOff(data)
   const mine = data.tasks.filter(t => t.assigned_to === email && !t.done_at).sort(byDate)
   const unread = data.notifications.filter(n => !n.read_at).reverse()
   const read = (ids: string[]) => run(db.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids))
   return <>
+    <div className="quick">
+      <button className="primary" onClick={openMeeting}>Start Meeting</button>
+      <AddTodo kind="check" jobs={data.jobs} />
+    </div>
     {!!unread.length && <section><h2>New for you</h2>
       {unread.map(n => <div className="item" key={n.id}>
         <span><strong>{n.kind === 'assigned' ? 'Assigned to you' : 'Date changed'}:</strong> {n.title}<br /><small>{n.body}</small></span>
@@ -19,6 +25,7 @@ export function Dashboard({ data, email, openJob }: { data: Data; email: string;
     <section><h2>My work</h2>
       {!mine.length && <p className="muted">Nothing assigned to you.</p>}
       {mine.map(t => <TaskRow key={t.id} t={t} jobName={data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'} />)}
+      <button className="link" onClick={openTasks}>All tasks ({openCount} open) ›</button>
     </section>
     <section><h2>Active projects <small>{active.length}</small></h2>
       {!active.length && <p className="muted">No active projects.</p>}

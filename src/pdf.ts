@@ -53,7 +53,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
     }
   }
   if (s.checklist.length) {
-    head('CHECKLIST'); let group = ''
+    head('TASKS'); let group = ''
     for (const t of s.checklist) { if (t.jobName !== group) { group = t.jobName; y += 6; text(group, 10, 'bold') } box(t) }
   }
   head('ACTION ITEMS AND NOTES'); if (m.notes) text(m.notes); lines(6)
@@ -65,6 +65,6 @@ export function asText(m: Meeting, s: Snapshot) {
   return [`Production Meeting ${m.meeting_date}`, '', 'Jobs',
     ...s.jobs.flatMap(j => [`- ${[j.name, j.pm, j.target_date, j.blockers, j.meetingNotes].filter(Boolean).join(' | ')}`, ...j.done.map(task), ...j.next.map(task), ...(j.todos ?? []).map(task)]),
     '', 'Kickoffs and handovers', ...s.events.map(e => `- ${[e.job, e.pm, e.event_date, e.details, e.notes].filter(Boolean).join(' | ')}`),
-    '', 'Checklist', ...s.checklist.map(t => `- ${t.jobName}: ${t.title}${t.done_at ? ' (done)' : ''}`),
+    '', 'Tasks', ...s.checklist.map(t => `- ${t.jobName}: ${t.title}${t.done_at ? ' (done)' : ''}`),
     '', 'Notes', m.notes].join('\n')
 }

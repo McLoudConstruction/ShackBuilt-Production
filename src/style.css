@@ -37,3 +37,7 @@ button.title{border:0;padding:0;font-weight:700;font-size:18px;text-align:left}
 .plan{display:flex;gap:8px;margin-left:32px}.plan .field{flex:1;min-width:0}.plan .field>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .item{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;text-align:left;color:var(--ink)}
 .todo{margin-top:8px}
+main>nav button{flex:1}
+.quick{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.quick>*{width:100%;margin:0}.quick>button{padding:12px}
+.quick form{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
+.exit{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;margin-bottom:4px}
