@@ -46,6 +46,27 @@ function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
   </section>
 }
 
+/** Fields JobTread owns: a change here would be overwritten by the next sync. */
+function Synced({ label, value }: { label: string; value: string }) {
+  return <label className="field"><span>{label} (from JobTread)</span><input value={value} readOnly /></label>
+}
+
+function SyncButton() {
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  return <div>
+    <button disabled={busy} onClick={async () => {
+      setBusy(true); setMsg('Syncing…')
+      const { data, error } = await db.functions.invoke('jobtread-sync', { body: {} })
+      setBusy(false)
+      if (error || data?.error) return setMsg(data?.error ?? "Couldn't reach JobTread sync. Try again.")
+      setMsg(`${data.open} open in JobTread: ${data.added} added, ${data.linked} matched, ${data.closed} completed.`)
+      window.dispatchEvent(new Event('db-change'))
+    }}>Sync from JobTread</button>
+    <p role="status" className="muted">{msg}</p>
+  </div>
+}
+
 export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
@@ -53,11 +74,13 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
   const { admin } = useContext(Team)
   return <>
     <button className="link" onClick={back}>← {backLabel}</button>
-    <section><h2>{job.name || 'Untitled job'}</h2></section>
+    <section><h2>{job.name || 'Untitled job'}</h2>
+      {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
+    </section>
     <section><h3>Job details</h3><div className="grid">
-      <Field label="Job name" value={job.name} onSave={name => set({ name })} />
-      <Field label="Client" value={job.client} onSave={client => set({ client })} />
-      <Field label="Address" value={job.address} onSave={address => set({ address })} />
+      {job.jobtread_id ? <Synced label="Job name" value={job.name} /> : <Field label="Job name" value={job.name} onSave={name => set({ name })} />}
+      {job.jobtread_id ? <Synced label="Client" value={job.client} /> : <Field label="Client" value={job.client} onSave={client => set({ client })} />}
+      {job.jobtread_id ? <Synced label="Address" value={job.address} /> : <Field label="Address" value={job.address} onSave={address => set({ address })} />}
       <Field label="PM" value={job.pm} onSave={pm => set({ pm })} />
       <label className="field"><span>Status</span><select value={job.status} onChange={e => set({ status: e.target.value as Job['status'] })}>
         <option value="upcoming">Upcoming</option><option value="active">Active</option><option value="complete">Complete</option></select></label>
@@ -72,19 +95,21 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>
     <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
     <Photos jobId={job.id} photos={photos} />
-    <button className="danger" onClick={async () => {
+    {(!job.jobtread_id || job.jobtread_closed) && <button className="danger" onClick={async () => {
       if (!confirm(`Delete ${job.name || 'this job'} with its tasks and photos? This can't be undone.`)) return
       const paths = photos.map(p => p.path)
       if (await run(db.from('jobs').delete().eq('id', job.id))) { if (paths.length) await db.storage.from('job-photos').remove(paths); back() }
-    }}>Delete job</button>
+    }}>Delete job</button>}
   </>
 }
 
 export function JobList({ data, open }: { data: Data; open: (id: string) => void }) {
   const [status, setStatus] = useState<Job['status']>('active')
   const jobs = data.jobs.filter(j => j.status === status)
+  const { admin } = useContext(Team)
   return <>
     <div className="tabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}</div>
+    {admin && <SyncButton />}
     <Add placeholder="New job name" onAdd={name => run(db.from('jobs').insert({ name, status }))} />
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>

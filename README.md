@@ -18,3 +18,6 @@ Make database changes by adding a new migration file; never edit one that has al
 
 ## Notifications
 In-app and phone push notifications. See `docs/notifications.md`.
+
+## JobTread
+Open jobs are pulled from JobTread. See `docs/jobtread.md`.
