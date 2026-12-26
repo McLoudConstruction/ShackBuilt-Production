@@ -52,8 +52,12 @@ function DayView({ items, day, setDay, jobName }: { items: Task[]; day: string; 
   // Open at 7 AM, or at the current time if today is already past that.
   useEffect(() => {
     const d = new Date(), at = day === today() ? Math.max(420, d.getHours() * 60 + d.getMinutes()) : 420
-    if (scroller.current) scroller.current.scrollTop = at / 60 * HOUR - 8
+    const scroll = () => { if (scroller.current) scroller.current.scrollTop = at / 60 * HOUR - 8 }
+    scroll()
+    // iPhones can drop a scroll made before the grid is painted, so set it again on the next frame.
+    const frame = requestAnimationFrame(scroll)
     setOpenId('')
+    return () => cancelAnimationFrame(frame)
   }, [day])
   const list = items.filter(t => t.scheduled_date === day)
   const open = list.find(t => t.id === openId)
@@ -64,7 +68,10 @@ function DayView({ items, day, setDay, jobName }: { items: Task[]; day: string; 
       <strong>{new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
       <button aria-label="Next day" onClick={() => setDay(addDays(day, 1))}>›</button>
       <button disabled={isToday} onClick={() => setDay(today())}>Today</button>
-      <input type="date" aria-label="Go to date" value={day} onChange={e => e.target.value >= '2000' && setDay(e.target.value)} />
+      <label className="pickday">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>
+        <input type="date" aria-label="Go to date" value={day} onChange={e => e.target.value >= '2000' && setDay(e.target.value)} />
+      </label>
     </div>
     {open && <section><TaskRow key={open.id} t={open} jobName={jobName(open)} /><button className="link" onClick={() => setOpenId('')}>Hide</button></section>}
     <div className="calendar">
@@ -103,14 +110,12 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
   const jobName = (t: Task) => data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'
   const mine = data.tasks.filter(t => t.kind === 'todo' && (!who || t.assigned_to === who)).sort(byDate)
   return <>
-    <header><h1>Schedule</h1>
-      <label className="field"><span>Show</span><select value={who} onChange={e => setWho(e.target.value)}>
-        <option value={email}>My items</option><option value="">Everyone</option>
-        {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{m.name || m.email}</option>)}
-      </select></label>
-    </header>
     <div className="tabs">
       {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
+      <select className="who" aria-label="Show" value={who} onChange={e => setWho(e.target.value)}>
+        <option value={email}>My items</option><option value="">Everyone</option>
+        {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{m.name || m.email}</option>)}
+      </select>
       {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
     </div>
     {view === 'day'

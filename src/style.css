@@ -47,7 +47,7 @@ main>nav button{flex:1}
 .exit{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;margin-bottom:4px}
 .dictate{display:flex;gap:8px;align-items:center;text-transform:none}.dictate button{display:flex;border:0;background:none;padding:4px;border-radius:50%}.dictate button[aria-pressed=true]{background:var(--rust);border-color:var(--rust);color:#fff}
 .check{display:flex;align-items:center;gap:6px;font-size:14px}.check input{width:20px;height:20px}
-.daybar{display:flex;gap:6px;align-items:center;margin-bottom:8px}.daybar strong{flex:1;text-align:center}.daybar button{padding:8px 12px}.daybar button:disabled{opacity:.4}.daybar input{width:44px;flex:none;padding:8px 4px;color:transparent}
+.daybar{display:flex;gap:6px;align-items:center;margin-bottom:8px}.daybar strong{flex:1;text-align:center}.daybar button{padding:8px 12px}.daybar button:disabled{opacity:.4}.pickday{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:42px;flex:none;background:#fff;border:1px solid var(--slate);border-radius:4px;color:var(--slate)}.pickday input{position:absolute;inset:0;opacity:0;height:100%}
 .calendar{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
 .allday{display:flex;gap:8px;padding:6px;border-bottom:1px solid var(--line)}.allday>small{width:48px;flex:none}.allday>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .scroller{height:max(360px,62dvh);overflow-y:auto}
@@ -57,3 +57,4 @@ main>nav button{flex:1}
 .block{background:var(--slate);color:#fff;border:0;border-radius:6px;padding:3px 8px;font-size:13px;text-align:left;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;line-height:1.3}
 .block.done{background:#8b9794;color:#fff}
 .now{position:absolute;left:58px;right:0;height:2px;background:var(--rust);pointer-events:none}.now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--rust)}
+.tabs .who{width:auto;max-width:55%;margin-left:auto}
