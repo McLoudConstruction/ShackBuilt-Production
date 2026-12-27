@@ -15,12 +15,16 @@ export function DateField({ label, value, onSave, disabled }: { label: string; v
   }} /></label>
 }
 
-/** Saves on leaving the field, so half-typed times don't notify anyone. */
-export function TimeField({ label, value, onSave, disabled, live }: { label: string; value: string | null | undefined; onSave: (v: string | null) => void; disabled?: boolean; live?: boolean }) {
-  const saved = value?.slice(0, 5) ?? ''
-  const [v, setV] = useState(saved)
-  useEffect(() => setV(saved), [saved])
-  return <label className="field"><span>{label}</span><input type="time" value={v} disabled={disabled} onChange={e => { setV(e.target.value); if (live) onSave(e.target.value || null) }} onBlur={() => !live && v !== saved && onSave(v || null)} /></label>
+const TIMES = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}`)
+/** A list, not a time input: iPhones fill a time input with the current time as soon as it's tapped. */
+export function TimeField({ label, value, onSave, disabled }: { label: string; value: string | null | undefined; onSave: (v: string | null) => void; disabled?: boolean }) {
+  const v = value?.slice(0, 5) ?? ''
+  // Keeps an earlier off-quarter time selectable.
+  const options = v && !TIMES.includes(v) ? [...TIMES, v].sort() : TIMES
+  return <label className="field"><span>{label}</span><select value={v} disabled={disabled} onChange={e => onSave(e.target.value || null)}>
+    <option value="">Not set</option>
+    {options.map(t => <option key={t} value={t}>{clock(t)}</option>)}
+  </select></label>
 }
 
 const LENGTHS = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 600, 720]

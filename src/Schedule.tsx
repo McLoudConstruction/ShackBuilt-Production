@@ -35,7 +35,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     </select></label>}
     <MemberSelect label="Assigned to" value={who} onChange={setWho} />
     <DateField label="Scheduled" value={date} onSave={setDate} />
-    <TimeField live label="Start time" value={start} onSave={setStart} />
+    <TimeField label="Start time" value={start} onSave={setStart} />
     <DurationSelect value={length} onChange={setLength} />
     <button className="primary" disabled={busy}>Add {label}</button>
     <button type="button" onClick={close}>Cancel</button>
