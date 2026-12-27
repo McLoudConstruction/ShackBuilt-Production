@@ -67,17 +67,25 @@ function SyncButton() {
   </div>
 }
 
-export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
-  const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
-  const tasks = data.tasks.filter(t => t.job_id === job.id)
-  const photos = data.photos.filter(p => p.job_id === job.id)
-  const { admin } = useContext(Team)
-  return <>
-    <button className="link" onClick={back}>← {backLabel}</button>
-    <section><h2>{job.name || 'Untitled job'}</h2>
-      {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
-    </section>
-    <section><h3>Job details</h3><div className="grid">
+/** A plain-text summary once details are entered; the fields come back only through Edit. */
+function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void }) {
+  // Synced fields and the default status don't count: a fresh job should open ready to fill in.
+  const filled = [job.pm, job.kickoff_date, job.target_date, job.info, job.blockers, ...(job.jobtread_id ? [] : [job.client, job.address])].some(Boolean)
+  // Decided on opening, so the form never collapses while someone is typing.
+  const [editing, setEditing] = useState(!filled)
+  const lines = [
+    ['Client', job.client],
+    ['Address', job.address],
+    ['PM', job.pm],
+    ['Status', job.status[0].toUpperCase() + job.status.slice(1)],
+    ['Kickoff date', job.kickoff_date && fmt(job.kickoff_date)],
+    ['Target finish', job.target_date && fmt(job.target_date)],
+    ['Job information', job.info],
+    ['Status and blockers', job.blockers],
+  ].filter(([, value]) => value)
+  return <section>
+    <div className="heading"><h3>Job details</h3><button onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit'}</button></div>
+    {editing ? <div className="grid">
       {job.jobtread_id ? <Synced label="Job name" value={job.name} /> : <Field label="Job name" value={job.name} onSave={name => set({ name })} />}
       {job.jobtread_id ? <Synced label="Client" value={job.client} /> : <Field label="Client" value={job.client} onSave={client => set({ client })} />}
       {job.jobtread_id ? <Synced label="Address" value={job.address} /> : <Field label="Address" value={job.address} onSave={address => set({ address })} />}
@@ -89,8 +97,22 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
       <Field area label="Job information" value={job.info} onSave={info => set({ info })} />
       <Field area label="Status and blockers" value={job.blockers} onSave={blockers => set({ blockers })} />
     </div>
+     : <div className="summary">{lines.map(([label, value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}</div>}
       {job.address && <a href={`https://maps.google.com/?q=${encodeURIComponent(job.address)}`} target="_blank" rel="noreferrer">Open in Maps</a>}
+  </section>
+}
+
+export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
+  const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
+  const tasks = data.tasks.filter(t => t.job_id === job.id)
+  const photos = data.photos.filter(p => p.job_id === job.id)
+  const { admin } = useContext(Team)
+  return <>
+    <button className="link" onClick={back}>← {backLabel}</button>
+    <section><h2>{job.name || 'Untitled job'}</h2>
+      {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
     </section>
+    <JobDetails job={job} set={set} />
     <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>
     <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
