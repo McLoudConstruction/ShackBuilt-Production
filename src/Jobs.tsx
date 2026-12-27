@@ -73,6 +73,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
   const filled = [job.pm, job.kickoff_date, job.target_date, job.info, job.blockers, job.contact_name, job.contact_name_2, ...(job.jobtread_id ? [] : [job.client, job.address])].some(Boolean)
   // Decided on opening, so the form never collapses while someone is typing.
   const [editing, setEditing] = useState(!filled)
+  const [adding, setAdding] = useState(false)
   const lines = [
     ['Job name', job.name],
     ['Contact Name', contactNames(job)],
@@ -89,7 +90,9 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
     {editing ? <div className="grid">
       {job.jobtread_id ? <Synced label="Job name" value={job.name} /> : <Field label="Job name" value={job.name} onSave={name => set({ name })} />}
       <Field label="Contact Name" value={contactName(job)} onSave={contact_name => set({ contact_name })} />
-      <Field label="Second Contact Name" value={job.contact_name_2 ?? ''} onSave={contact_name_2 => set({ contact_name_2 })} />
+      {job.contact_name_2 || adding
+        ? <Field label="Second Contact Name" value={job.contact_name_2 ?? ''} onSave={contact_name_2 => set({ contact_name_2 })} />
+        : <button type="button" className="link add-contact" onClick={() => setAdding(true)}>+ Add another contact</button>}
       {job.jobtread_id ? <Synced label="Address" value={job.address} /> : <Field label="Address" value={job.address} onSave={address => set({ address })} />}
       <Field label="PM" value={job.pm} onSave={pm => set({ pm })} />
       <label className="field"><span>Status</span><select value={job.status} onChange={e => set({ status: e.target.value as Job['status'] })}>
