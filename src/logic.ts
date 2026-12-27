@@ -53,6 +53,10 @@ export function kickingOff(data: Data, days = 30) {
 
 export const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }
 export const addDays = (iso: string, n: number) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10) }
+/** The first contact starts out as the client name until someone edits it. */
+export const contactName = (j: { contact_name?: string | null; client: string }) => j.contact_name ?? j.client
+export const contactNames = (j: { contact_name?: string | null; contact_name_2?: string; client: string }) => [contactName(j), j.contact_name_2].filter(Boolean).join(' & ')
+
 export const fmt = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 export function week(date: string, offset = 0) {
   const day = new Date(date + 'T12:00:00Z').getUTCDay()

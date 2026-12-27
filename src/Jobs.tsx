@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import { db, run, type Data, type Job, type Photo } from './db'
-import { byDate, fmt, today } from './logic'
+import { byDate, contactName, contactNames, fmt, today } from './logic'
 import { AddTodo, DayView } from './Schedule'
 import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
 
@@ -70,12 +70,12 @@ function SyncButton() {
 /** Read-only once details are entered; every field stays visible and Edit unlocks them. */
 function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void }) {
   // Synced fields and the default status don't count: a fresh job should open ready to fill in.
-  const filled = [job.pm, job.kickoff_date, job.target_date, job.info, job.blockers, ...(job.jobtread_id ? [] : [job.client, job.address])].some(Boolean)
+  const filled = [job.pm, job.kickoff_date, job.target_date, job.info, job.blockers, job.contact_name, job.contact_name_2, ...(job.jobtread_id ? [] : [job.client, job.address])].some(Boolean)
   // Decided on opening, so the form never collapses while someone is typing.
   const [editing, setEditing] = useState(!filled)
   const lines = [
     ['Job name', job.name],
-    ['Client', job.client],
+    ['Contact Name', contactNames(job)],
     ['Address', job.address],
     ['PM', job.pm],
     ['Status', job.status[0].toUpperCase() + job.status.slice(1)],
@@ -88,7 +88,8 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
     <div className="heading"><h3>Job details</h3><button onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit'}</button></div>
     {editing ? <div className="grid">
       {job.jobtread_id ? <Synced label="Job name" value={job.name} /> : <Field label="Job name" value={job.name} onSave={name => set({ name })} />}
-      {job.jobtread_id ? <Synced label="Client" value={job.client} /> : <Field label="Client" value={job.client} onSave={client => set({ client })} />}
+      <Field label="Contact Name" value={contactName(job)} onSave={contact_name => set({ contact_name })} />
+      <Field label="Second Contact Name" value={job.contact_name_2 ?? ''} onSave={contact_name_2 => set({ contact_name_2 })} />
       {job.jobtread_id ? <Synced label="Address" value={job.address} /> : <Field label="Address" value={job.address} onSave={address => set({ address })} />}
       <Field label="PM" value={job.pm} onSave={pm => set({ pm })} />
       <label className="field"><span>Status</span><select value={job.status} onChange={e => set({ status: e.target.value as Job['status'] })}>
@@ -147,7 +148,7 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
-      <span className="muted">{[j.client, j.pm && `PM: ${j.pm}`, j.status === 'upcoming' && j.kickoff_date && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
+      <span className="muted">{[contactNames(j), j.pm && `PM: ${j.pm}`, j.status === 'upcoming' && j.kickoff_date && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
     </button>)}
   </>
 }

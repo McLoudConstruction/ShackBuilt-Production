@@ -10,7 +10,7 @@ One-way: the app reads open jobs (not closed) and vendor names from JobTread. It
 It then syncs hourly, which also keeps the key from expiring (JobTread expires keys unused for 3 months).
 
 ## Rules
-- JobTread owns job name, number, client and address. PM, status, dates, notes, tasks and photos stay in the app.
+- JobTread owns job name, number, client and address. Contact names (which start as the JobTread client name), PM, status, dates, notes, tasks and photos stay in the app.
 - A job typed in by hand is matched to JobTread only if exactly one job on each side has that name.
 - A job closed in JobTread is marked complete, never deleted.
 - If the key covers more than one organization, also add `JOBTREAD_ORG_ID`; the error message lists the IDs.
