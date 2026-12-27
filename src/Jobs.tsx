@@ -60,7 +60,7 @@ function SyncButton() {
       const { data, error } = await db.functions.invoke('jobtread-sync', { body: {} })
       setBusy(false)
       if (error || data?.error) return setMsg(data?.error ?? "Couldn't reach JobTread sync. Try again.")
-      setMsg(`${data.open} open in JobTread: ${data.added} added, ${data.linked} matched, ${data.closed} completed.`)
+      setMsg(`${data.open} open in JobTread: ${data.added} added, ${data.linked} matched, ${data.closed} completed, ${data.vendors} vendors.`)
       window.dispatchEvent(new Event('db-change'))
     }}>Sync from JobTread</button>
     <p role="status" className="muted">{msg}</p>

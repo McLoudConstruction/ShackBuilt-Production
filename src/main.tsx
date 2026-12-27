@@ -51,7 +51,7 @@ function App({ email }: { email: string }) {
     {tab === 'meeting'
       ? <div className="exit"><button onClick={() => go('dashboard')}>✕ Exit meeting</button></div>
       : <nav>{(['dashboard', 'schedule', 'jobs'] as const).map(t => <button key={t} className={t === tab || (t === 'dashboard' && tab === 'tasks') ? 'primary' : ''} onClick={() => go(t)}>{t[0].toUpperCase() + t.slice(1)}{t === 'dashboard' && unread > 0 && <span className="badge" aria-label={`${unread} unread`}>{unread}</span>}</button>)}</nav>}
-    <datalist id="trades">{TRADES.map(t => <option key={t} value={t} />)}</datalist>
+    <datalist id="trades">{(data.vendors.length ? [...new Set(data.vendors.map(v => v.name))] : TRADES).map(t => <option key={t} value={t} />)}</datalist>
     <datalist id="jobnames">{data.jobs.map(j => <option key={j.id} value={j.name} />)}</datalist>
     {tab === 'dashboard' && <Dashboard data={data} email={email} openJob={openJob} openMeeting={() => go('meeting')} openTasks={() => go('tasks')} />}
     {tab === 'schedule' && <Schedule data={data} email={email} />}

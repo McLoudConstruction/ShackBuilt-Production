@@ -10,10 +10,11 @@ export type Ev = { id: string; meeting_id: string; section: 'kick' | 'meet'; job
 export type Photo = { id: string; job_id: string; path: string; caption: string; created_at: string }
 export type Member = { email: string; name: string; role: 'admin' | 'member' }
 export type Notice = { id: string; recipient: string; task_id: string | null; kind: 'assigned' | 'rescheduled'; title: string; body: string; created_at: string; read_at: string | null }
-export type Data = { notifications: Notice[]; members: Member[]; jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
+export type Vendor = { jobtread_id: string; name: string }
+export type Data = { vendors: Vendor[]; notifications: Notice[]; members: Member[]; jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
 export type Snapshot = { jobs: (Job & { done: Task[]; next: Task[]; todos?: Task[]; meetingNotes: string })[]; events: Ev[]; checklist: (Task & { jobName: string })[] }
 
-const order = { jobs: 'created_at', tasks: 'created_at', meetings: 'meeting_date', events: 'created_at', photos: 'created_at', members: 'email', notifications: 'created_at' } as const
+const order = { jobs: 'created_at', tasks: 'created_at', meetings: 'meeting_date', events: 'created_at', photos: 'created_at', members: 'email', notifications: 'created_at', vendors: 'name' } as const
 type Table = keyof typeof order
 
 /** Shows a failed request to the user instead of losing it silently. */
