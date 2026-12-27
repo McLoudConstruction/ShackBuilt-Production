@@ -9,12 +9,15 @@ export function Settings({ members, email }: { members: Member[]; email: string 
   const [msg, setMsg] = useState('')
   const [result, setResult] = useState('')
   const [busy, setBusy] = useState(false)
+  const [tab, setTab] = useState<'account' | 'notifications' | 'team'>('account')
+  const tabs = [['account', 'Account'], ['notifications', 'Notifications'], ...(admin ? [['team', 'Team'] as const] : [])] as const
   return <>
+    <nav className="subnav">{tabs.map(([t, label]) => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{label}</button>)}</nav>
+    {tab === 'account' && <>
     <section><h2>Your account</h2>
       <p>{me?.name || 'No name yet'}<br /><span className="muted">{email} · {admin ? 'Admin' : 'Member'}</span></p>
       {!admin && <p className="muted">Ask an admin to change your name.</p>}
     </section>
-    <PushSettings />
     <section><h2>Change password</h2>
       <form className="grid" onSubmit={async e => {
         e.preventDefault()
@@ -30,7 +33,9 @@ export function Settings({ members, email }: { members: Member[]; email: string 
       </form>
       <p role="status" className="muted">{msg}</p>
     </section>
-    {admin && <section><h2>Team</h2>
+    </>}
+    {tab === 'notifications' && <PushSettings />}
+    {tab === 'team' && admin && <section><h2>Team</h2>
       {members.map(m => <div className="grid row" key={m.email}>
         <p>{m.email}</p>
         <Field label="Name" value={m.name} onSave={name => run(db.from('members').update({ name }).eq('email', m.email))} />
