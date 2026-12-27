@@ -53,7 +53,7 @@ function Modal({ label, onClose, children }: { label: string; onClose: () => voi
 const HOUR = 36 // pixels, matches .grid-day in style.css
 
 /** A calendar day: untimed assignments on top, the rest on a scrollable hour grid. */
-function DayView({ items, day, setDay, jobName }: { items: Task[]; day: string; setDay: (d: string) => void; jobName: (t: Task) => string }) {
+export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: string; setDay: (d: string) => void; jobName: (t: Task) => string }) {
   const [openId, setOpenId] = useState('')
   const [now, setNow] = useState(() => new Date())
   const scroller = useRef<HTMLDivElement>(null)

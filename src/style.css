@@ -63,3 +63,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}dialog .todo{margin-top:0}
 html:has(dialog[open]){overflow:hidden}
 .heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.heading h3{margin:0}
 .summary p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.jobname{margin:4px 0 10px}.jobname h2,.jobname p{margin:0}
+.subnav{flex-wrap:nowrap;gap:0;border-bottom:1px solid var(--line)}.subnav button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 2px;font-size:14px;white-space:nowrap}.subnav button[aria-current]{border-bottom-color:var(--slate);font-weight:700}
+button.delete{display:block;width:100%;background:var(--rust);border-color:var(--rust);color:#fff;padding:12px}

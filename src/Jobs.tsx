@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { db, run, type Data, type Job, type Photo } from './db'
-import { byDate, fmt } from './logic'
-import { AddTodo } from './Schedule'
+import { byDate, fmt, today } from './logic'
+import { AddTodo, DayView } from './Schedule'
 import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
@@ -67,13 +67,14 @@ function SyncButton() {
   </div>
 }
 
-/** A plain-text summary once details are entered; the fields come back only through Edit. */
+/** Read-only once details are entered; every field stays visible and Edit unlocks them. */
 function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void }) {
   // Synced fields and the default status don't count: a fresh job should open ready to fill in.
   const filled = [job.pm, job.kickoff_date, job.target_date, job.info, job.blockers, ...(job.jobtread_id ? [] : [job.client, job.address])].some(Boolean)
   // Decided on opening, so the form never collapses while someone is typing.
   const [editing, setEditing] = useState(!filled)
   const lines = [
+    ['Job name', job.name],
     ['Client', job.client],
     ['Address', job.address],
     ['PM', job.pm],
@@ -82,7 +83,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
     ['Target finish', job.target_date && fmt(job.target_date)],
     ['Job information', job.info],
     ['Status and blockers', job.blockers],
-  ].filter(([, value]) => value)
+  ]
   return <section>
     <div className="heading"><h3>Job details</h3><button onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Edit'}</button></div>
     {editing ? <div className="grid">
@@ -97,31 +98,41 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
       <Field area label="Job information" value={job.info} onSave={info => set({ info })} />
       <Field area label="Status and blockers" value={job.blockers} onSave={blockers => set({ blockers })} />
     </div>
-     : <div className="summary">{lines.map(([label, value]) => <p key={label}><strong>{label}:</strong> {value}</p>)}</div>}
+     : <div className="summary">{lines.map(([label, value]) => <p key={label}><strong>{label}:</strong> {value || '—'}</p>)}</div>}
       {job.address && <a href={`https://maps.google.com/?q=${encodeURIComponent(job.address)}`} target="_blank" rel="noreferrer">Open in Maps</a>}
   </section>
 }
+
+const JOB_TABS = { details: 'Job Details', assignments: 'Assignments', schedule: 'Schedule', photos: 'Photos' }
 
 export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
   const photos = data.photos.filter(p => p.job_id === job.id)
   const { admin } = useContext(Team)
+  const [tab, setTab] = useState<keyof typeof JOB_TABS>('details')
+  const [day, setDay] = useState(today)
   return <>
     <button className="link" onClick={back}>← {backLabel}</button>
-    <section><h2>{job.name || 'Untitled job'}</h2>
+    <div className="jobname"><h2>{job.name || 'Untitled job'}</h2>
       {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
-    </section>
-    <JobDetails job={job} set={set} />
-    <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
-      {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>
-    <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
-    <Photos jobId={job.id} photos={photos} />
-    {(!job.jobtread_id || job.jobtread_closed) && <button className="danger" onClick={async () => {
-      if (!confirm(`Delete ${job.name || 'this job'} with its tasks and photos? This can't be undone.`)) return
-      const paths = photos.map(p => p.path)
-      if (await run(db.from('jobs').delete().eq('id', job.id))) { if (paths.length) await db.storage.from('job-photos').remove(paths); back() }
-    }}>Delete job</button>}
+    </div>
+    <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{JOB_TABS[t]}</button>)}</nav>
+    {tab === 'details' && <>
+      <JobDetails job={job} set={set} />
+      {(!job.jobtread_id || job.jobtread_closed) && <button className="delete" onClick={async () => {
+        if (!confirm(`Delete ${job.name || 'this job'} with its tasks and photos? This can't be undone.`)) return
+        const paths = photos.map(p => p.path)
+        if (await run(db.from('jobs').delete().eq('id', job.id))) { if (paths.length) await db.storage.from('job-photos').remove(paths); back() }
+      }}>Delete job</button>}
+    </>}
+    {tab === 'assignments' && <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
+      {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>}
+    {tab === 'schedule' && <>
+      <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
+      <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
+    </>}
+    {tab === 'photos' && <Photos jobId={job.id} photos={photos} />}
   </>
 }
 
