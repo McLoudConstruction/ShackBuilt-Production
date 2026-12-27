@@ -8,8 +8,8 @@ small,.muted{color:#636a72;font-size:13px;text-transform:none;font-weight:400}
 section,header,.card,.signin{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
 header{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .brand{background:#fff;border-bottom:4px solid var(--green);padding:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand img{width:min(260px,55vw);height:auto;min-width:0}
-.user{position:relative;min-width:0}.user>button{display:flex;gap:4px;max-width:100%;padding:6px 10px}.user>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:22vw}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:3;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.15);min-width:160px;padding:4px;display:flex;flex-direction:column}.menu button{border:0;text-align:left}.menu button:hover{background:var(--paper)}
+.navmenu{position:relative;flex:none}.burger{display:flex;align-items:center;padding:8px 10px}.navmenu .menu{min-width:220px;margin:0;gap:0;flex-wrap:nowrap;align-items:stretch}.navmenu .menu button{padding:14px;text-align:left}.navmenu .menu button[aria-current]{font-weight:700;background:var(--paper)}.navmenu .menu button:last-child{border-top:1px solid var(--line);border-radius:0;margin-top:8px}
 section.job{border-top:4px solid var(--slate)}
 input,textarea,select{font:inherit;width:100%;min-width:0;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:8px}
 textarea{resize:vertical;field-sizing:content}
@@ -41,7 +41,6 @@ input[type=date],input[type=time],select{height:42px}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .item{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;text-align:left;color:var(--ink)}
 .todo{margin-top:8px}
-main>nav button{flex:1}
 .quick{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.quick>*{width:100%;margin:0}.quick>button{padding:12px}
 .quick form{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
 .exit{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;margin-bottom:4px}

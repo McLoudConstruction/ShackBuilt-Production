@@ -8,7 +8,7 @@ import { Schedule } from './Schedule'
 import { Meeting } from './Meeting'
 import { Settings } from './Settings'
 import { signOut } from './push'
-import { UserMenu } from './UserMenu'
+import { NavMenu } from './NavMenu'
 import { Tasks } from './Tasks'
 import { Team } from './ui'
 import './style.css'
@@ -46,11 +46,14 @@ function App({ email }: { email: string }) {
   const admin = me?.role === 'admin'
   const unread = data.notifications.filter(n => !n.read_at).length
   return <Team.Provider value={{ members: data.members, admin }}>
-    <div className="brand"><img src="/logo.png" alt="Shack Built" /><UserMenu name={me?.name || email.split('@')[0]} settings={() => go('settings')} /></div>
+    <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <NavMenu unread={unread} items={[
+      { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks', badge: unread, go: () => go('dashboard') },
+      { label: 'Schedule', active: tab === 'schedule', go: () => go('schedule') },
+      { label: 'Jobs', active: tab === 'jobs', go: () => go('jobs') },
+      { label: 'Settings', active: tab === 'settings', go: () => go('settings') },
+    ]} />}</div>
     <main>
-    {tab === 'meeting'
-      ? <div className="exit"><button onClick={() => go('dashboard')}>✕ Exit meeting</button></div>
-      : <nav>{(['dashboard', 'schedule', 'jobs'] as const).map(t => <button key={t} className={t === tab || (t === 'dashboard' && tab === 'tasks') ? 'primary' : ''} onClick={() => go(t)}>{t[0].toUpperCase() + t.slice(1)}{t === 'dashboard' && unread > 0 && <span className="badge" aria-label={`${unread} unread`}>{unread}</span>}</button>)}</nav>}
+    {tab === 'meeting' && <div className="exit"><button onClick={() => go('dashboard')}>✕ Exit meeting</button></div>}
     <datalist id="trades">{(data.vendors.length ? [...new Set(data.vendors.map(v => v.name))] : TRADES).map(t => <option key={t} value={t} />)}</datalist>
     <datalist id="jobnames">{data.jobs.map(j => <option key={j.id} value={j.name} />)}</datalist>
     {tab === 'dashboard' && <Dashboard data={data} email={email} openJob={openJob} openMeeting={() => go('meeting')} openTasks={() => go('tasks')} />}
