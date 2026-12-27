@@ -1,6 +1,6 @@
 # JobTread sync
 
-One-way: the app reads open jobs (not closed) from JobTread. It never writes to JobTread.
+One-way: the app reads open jobs (not closed) and vendor names from JobTread. It never writes to JobTread.
 
 ## Turn it on
 1. In JobTread: Settings > Integrations > API > Grants. Create a grant and copy the key (shown once).

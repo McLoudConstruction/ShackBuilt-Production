@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { openJobs, organizationId, pave, plan, type Local, type Remote } from '../supabase/functions/jobtread-sync/sync.ts'
+import { openJobs, organizationId, pave, plan, vendors, type Local, type Remote } from '../supabase/functions/jobtread-sync/sync.ts'
 
 const r = (id: string, name: string): Remote => ({ id, name, number: '1', client: '', address: '' })
 const l = (id: string, name: string, extra: Partial<Local> = {}): Local => ({ id, name, status: 'active', jobtread_id: null, jobtread_closed: false, ...extra })
@@ -40,4 +40,10 @@ test('reads every page, sends the key, and only queries', async () => {
 test('a bad key is reported', async () => {
   const send = pave('k', (async () => new Response('Supplied key is invalid or expired', { status: 401 })) as typeof fetch)
   await assert.rejects(openJobs(send, 'o'), /invalid or expired/)
+})
+test('vendors: only that account type, blank names dropped', async () => {
+  let asked: any
+  const send = async (q: any) => { asked = q.organization.accounts.$; return { organization: { accounts: { nodes: [{ id: 'v', name: ' Acme ' }, { id: 'w', name: '' }] } } } }
+  assert.deepEqual(await vendors(send, 'o'), [{ jobtread_id: 'v', name: 'Acme' }])
+  assert.deepEqual(asked.where, ['type', '=', 'vendor'])
 })

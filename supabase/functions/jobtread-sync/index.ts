@@ -1,5 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { openJobs, organizationId, pave, plan } from './sync.ts'
+import { openJobs, organizationId, pave, plan, vendors } from './sync.ts'
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const reply = (body: object, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
@@ -24,7 +24,8 @@ Deno.serve(async req => {
 
   try {
     const send = pave(key)
-    const remote = await openJobs(send, await organizationId(send, Deno.env.get('JOBTREAD_ORG_ID')))
+    const org = await organizationId(send, Deno.env.get('JOBTREAD_ORG_ID'))
+    const remote = await openJobs(send, org)
     const local = await db.from('jobs').select('id, name, status, jobtread_id, jobtread_closed')
     if (local.error) throw new Error(local.error.message)
     const change = plan(remote, local.data, new Date().toISOString())
@@ -36,7 +37,16 @@ Deno.serve(async req => {
       const { error } = await db.from('jobs').update(u.patch).eq('id', u.id)
       if (error) throw new Error(error.message)
     }
-    return reply({ open: remote.length, added: change.added, linked: change.linked, closed: change.closed })
+    // Jobs are saved first, so a problem reading vendors doesn't hold them up.
+    const list = await vendors(send, org)
+    // As with jobs, an empty reply is left alone.
+    if (list.length) {
+      const saved = await db.from('vendors').upsert(list)
+      if (saved.error) throw new Error(saved.error.message)
+      const gone = await db.from('vendors').delete().not('jobtread_id', 'in', `(${list.map(v => `"${v.jobtread_id}"`).join(',')})`)
+      if (gone.error) throw new Error(gone.error.message)
+    }
+    return reply({ open: remote.length, added: change.added, linked: change.linked, closed: change.closed, vendors: list.length })
   } catch (e) {
     console.error('jobtread sync failed', (e as Error).message)
     return reply({ error: (e as Error).message })

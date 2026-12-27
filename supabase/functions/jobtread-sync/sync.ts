@@ -27,23 +27,32 @@ export async function organizationId(send: Send, configured = ''): Promise<strin
   throw new Error(`This key covers several organizations. Set JOBTREAD_ORG_ID to one of: ${orgs.map((o: any) => `${o.name} = ${o.id}`).join(', ')}`)
 }
 
-/** Every job that isn't closed. Throws rather than returning a partial list. */
-export async function openJobs(send: Send, org: string): Promise<Remote[]> {
-  const jobs: Remote[] = []
+/** Reads every page of one of the organization's lists. Throws rather than returning a partial list. */
+async function all(send: Send, org: string, field: string, where: unknown, nodes: Query): Promise<any[]> {
+  const found: any[] = []
   let page = ''
   for (let i = 0; i < 100; i++) {
-    const data = await send({ organization: { $: { id: org }, id: {}, jobs: {
-      $: { size: 25, where: ['closedOn', '=', null], ...(page ? { page } : {}) },
-      nextPage: {},
-      nodes: { id: {}, name: {}, number: {}, location: { address: {}, account: { name: {} } } },
+    const data = await send({ organization: { $: { id: org }, id: {}, [field]: {
+      $: { size: 25, where, ...(page ? { page } : {}) }, nextPage: {}, nodes,
     } } })
-    const list = data.organization?.jobs
+    const list = data.organization?.[field]
     if (!Array.isArray(list?.nodes)) throw new Error('JobTread sent an unexpected reply.')
-    for (const j of list.nodes) jobs.push({ id: j.id, name: j.name ?? '', number: String(j.number ?? ''), client: j.location?.account?.name ?? '', address: j.location?.address ?? '' })
-    if (!list.nextPage) return jobs
+    found.push(...list.nodes)
+    if (!list.nextPage) return found
     page = list.nextPage
   }
-  throw new Error('Too many pages of jobs.')
+  throw new Error(`Too many pages of ${field}.`)
+}
+
+/** Every job that isn't closed. */
+export async function openJobs(send: Send, org: string): Promise<Remote[]> {
+  const jobs = await all(send, org, 'jobs', ['closedOn', '=', null], { id: {}, name: {}, number: {}, location: { address: {}, account: { name: {} } } })
+  return jobs.map(j => ({ id: j.id, name: j.name ?? '', number: String(j.number ?? ''), client: j.location?.account?.name ?? '', address: j.location?.address ?? '' }))
+}
+
+export async function vendors(send: Send, org: string): Promise<{ jobtread_id: string; name: string }[]> {
+  const found = await all(send, org, 'accounts', ['type', '=', 'vendor'], { id: {}, name: {} })
+  return found.filter(v => v.name?.trim()).map(v => ({ jobtread_id: v.id, name: v.name.trim() }))
 }
 
 const key = (s: string) => s.trim().toLowerCase()
