@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 type Item = { label: string; active: boolean; badge?: number; go: () => void }
 
 /** The main menu behind the hamburger button. The last item sits apart at the bottom. */
-export function NavMenu({ items, unread }: { items: Item[]; unread: number }) {
+export function NavMenu({ items, unread, name }: { items: Item[]; unread: number; name: string }) {
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -21,6 +21,7 @@ export function NavMenu({ items, unread }: { items: Item[]; unread: number }) {
     </button>
     {open && <nav className="menu">
       {items.map(i => <button key={i.label} aria-current={i.active ? 'page' : undefined} onClick={() => { setOpen(false); i.go() }}>{i.label}{badge(i.badge)}</button>)}
+      <p className="muted signedin">{name}</p>
     </nav>}
   </div>
 }

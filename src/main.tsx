@@ -46,7 +46,7 @@ function App({ email }: { email: string }) {
   const admin = me?.role === 'admin'
   const unread = data.notifications.filter(n => !n.read_at).length
   return <Team.Provider value={{ members: data.members, admin }}>
-    <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <NavMenu unread={unread} items={[
+    <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <NavMenu name={me?.name || email.split('@')[0]} unread={unread} items={[
       { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks', badge: unread, go: () => go('dashboard') },
       { label: 'Schedule', active: tab === 'schedule', go: () => go('schedule') },
       { label: 'Jobs', active: tab === 'jobs', go: () => go('jobs') },
