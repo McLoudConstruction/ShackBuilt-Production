@@ -33,7 +33,9 @@ export function SignaturePad({ label, onSave, onClose }: { label: string; onSave
 
   const at = (e: React.PointerEvent): Point => {
     const r = canvas.current!.getBoundingClientRect()
-    return [e.clientX - r.left, e.clientY - r.top]
+    // Turned a quarter turn, the box's left edge is at the top of the screen.
+    return matchMedia('(orientation: portrait) and (max-width: 700px)').matches
+      ? [e.clientY - r.top, r.right - e.clientX] : [e.clientX - r.left, e.clientY - r.top]
   }
   /** Cropped to the ink and at most 600px wide, so it stays small and fills the signature line. */
   const save = () => {

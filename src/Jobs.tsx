@@ -109,7 +109,14 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
   </section>
 }
 
-const JOB_TABS = { details: 'Job Details', assignments: 'Assignments', schedule: 'Schedule', photos: 'Photos', forms: 'Forms' }
+// Label and icon path for each tab.
+const JOB_TABS = {
+  details: ['Details', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01'],
+  assignments: ['Assignments', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],
+  schedule: ['Schedule', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  photos: ['Photos', 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'],
+  forms: ['Forms', 'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4'],
+}
 
 export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
@@ -125,7 +132,8 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
     <div className="jobname"><h2>{job.name || 'Untitled job'}</h2>
       {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
     </div>
-    <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{JOB_TABS[t]}</button>)}</nav>
+    <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={JOB_TABS[t][1]} /></svg>{JOB_TABS[t][0]}</button>)}</nav>
     {tab === 'details' && <>
       <JobDetails job={job} set={set} />
     </>}

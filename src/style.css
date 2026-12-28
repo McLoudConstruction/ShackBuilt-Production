@@ -77,7 +77,9 @@ html:has(dialog[open]){overflow:hidden}
 .heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.heading h3{margin:0}
 .summary p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .jobname{margin:4px 0 10px}.jobname h2,.jobname p{margin:0}
-.subnav{flex-wrap:nowrap;gap:0;border-bottom:1px solid var(--line)}.subnav button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 2px;font-size:14px;white-space:nowrap}.subnav button[aria-current]{border-bottom-color:var(--slate);font-weight:700}
+.subnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px}
+.subnav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;border:0;border-radius:7px;background:none;padding:8px 0 6px;font-size:11px;white-space:nowrap}
+.subnav button[aria-current]{background:var(--slate);color:#fff;font-weight:600}
 .add-contact{justify-self:start;align-self:end;padding:6px 0}
 .moredays{justify-self:start}
 .signedin{margin:4px 0 0;padding:10px 14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
@@ -93,12 +95,16 @@ dialog.timepick{width:min(320px,calc(100% - 24px));text-transform:none;color:var
 .timepick .buttons{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}.timepick .buttons button:first-child{margin-right:auto}
 .extraday{border:0;border-top:1px solid var(--line);padding:6px 0 0;margin:0;min-width:0}.extraday legend{font-size:12px;text-transform:uppercase;color:var(--slate);font-weight:700;padding:0 6px 0 0}
 .formitems>div{border-top:1px solid var(--line)}.formitems>div>label{display:flex;gap:12px;align-items:center;padding:11px 0;cursor:pointer}.formitems>div>label em{display:block;font-size:13px;color:#636a72}.formitems ul,.writein{margin:0 0 8px 36px}.formitems ul{padding-left:18px;font-size:14px}.formitems .addnote{margin:-8px 0 4px 30px;font-size:13px}.formitems input[type=checkbox]{width:24px;height:24px;flex:none}
-.formkind{display:flex;flex-direction:column;gap:6px}.formkind>button:last-child{align-self:flex-start}
+.formkind{display:flex;flex-direction:column;border-top:1px solid var(--line);padding:10px 0}.formkind>.item:last-child{padding-bottom:0}.addform{flex:none;width:44px;height:44px;padding:0;font-size:26px;line-height:1}.finish{flex:1;padding:14px}
 .signline{margin:14px 0}.signline img{display:block;max-width:100%;max-height:90px;border-bottom:1px solid var(--ink);margin-top:4px}
 .tapsign{display:block;width:100%;height:80px;margin-top:4px;border-style:dashed}
 dialog.signpad{width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
 .signpad canvas{flex:1;min-height:0;width:100%;border:2px dashed var(--line);border-radius:8px;touch-action:none;user-select:none;-webkit-user-select:none}
+/* The signature box lies sideways on an upright phone, giving a long line to sign on. Signature.tsx uses the same query. */
+@media (orientation:portrait) and (max-width:700px){
+  dialog.signpad{position:fixed;inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg);padding:max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-top))}
+}
 /* iPad and larger: side-by-side columns, with everything still sized for a finger. */
 @media (min-width:700px){
   main{max-width:1200px;padding:16px 20px 48px}.brand{padding:12px 20px}
@@ -109,6 +115,7 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
   .cards,.listview>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 12px;align-items:start}
   .cards>.card{align-self:stretch}.listview h3{grid-column:1/-1}.listview section:has(.task>.grid){grid-column:1/-1}
   .scroller{height:max(360px,72dvh)}
+  .subnav button{font-size:14px}
   .jobtabs button{font-size:16px;padding:8px 16px}.daybar button,.pickday{min-width:52px;height:46px}
   .bar{height:30px;line-height:30px;font-size:14px}.button.bar,button.bar{min-height:30px}
   .block>*{font-size:clamp(9px,calc(100cqw / (var(--chars,8) * .62)),15px)}

@@ -1,7 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { db, run, type Job, type JobForm } from './db'
 import { FORMS, formDef, type FormKind } from './forms'
-import { formPdf } from './formPdf'
 import { fmt, today } from './logic'
 import { SignaturePad } from './Signature'
 import { DateField, Field, Me } from './ui'
@@ -10,7 +9,7 @@ import { DateField, Field, Me } from './ui'
 function useForms(jobId: string) {
   const [forms, setForms] = useState<JobForm[] | null>(null)
   const load = useCallback(async () => {
-    const { data, error } = await db.from('job_forms').select('*').eq('job_id', jobId).order('created_at', { ascending: false })
+    const { data, error } = await db.from('job_forms').select('*').eq('job_id', jobId).not('saved_at', 'is', null).order('created_at', { ascending: false })
     if (error) window.dispatchEvent(new CustomEvent('db-error', { detail: error.message }))
     else setForms(data as JobForm[])
   }, [jobId])
@@ -24,10 +23,23 @@ function useForms(jobId: string) {
   return forms
 }
 
-const signedCount = (f: JobForm) => formDef(f.kind).signers.filter(([slot]) => f.signatures[slot]).length
+const signedCount = (f: Pick<JobForm, 'kind' | 'signatures'>) => formDef(f.kind).signers.filter(([slot]) => f.signatures[slot]).length
 
-function Form({ job, form, back }: { job: Job; form: JobForm; back: () => void }) {
+type Draft = Pick<JobForm, 'id' | 'kind' | 'form_date' | 'filled_by_name' | 'checks' | 'answers' | 'signatures'> & { updated_at?: string }
+
+// A new form is kept on this phone until it's saved, so switching apps doesn't lose it.
+const draftKey = (jobId: string, kind: FormKind) => `form-draft:${jobId}:${kind}`
+const readDraft = (key: string): Draft | null => { try { return JSON.parse(localStorage.getItem(key)!) } catch { return null } }
+
+/** Changes stay on screen until Finish is pressed; nothing is recorded before that. */
+function Form({ job, initial, back }: { job: Job; initial: Draft; back: () => void }) {
   const me = useContext(Me)
+  const [form, setForm] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  const isNew = !initial.updated_at
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial)
+  const key = draftKey(job.id, form.kind)
+  useEffect(() => { if (isNew) try { localStorage.setItem(key, JSON.stringify(form)) } catch {} }, [form])
   const def = formDef(form.kind)
   const [signing, setSigning] = useState<[string, string] | null>(null)
   const [msg, setMsg] = useState('')
@@ -36,27 +48,45 @@ function Form({ job, form, back }: { job: Job; form: JobForm; back: () => void }
   const open = def.sections.flatMap(s => s.items).filter(([id]) => !form.checks[id]).length
   const answer = (id: string, label: string, type?: 'date', area?: boolean) => {
     const value = form.answers[id] ?? ''
-    const save = (next: string) => run(db.rpc('set_form_answer', { form: form.id, field: id, answer: next }))
+    const save = (next: string) => setForm(f => ({ ...f, answers: { ...f.answers, [id]: next } }))
     return type === 'date'
       ? <DateField key={id} label={label} value={value || null} disabled={locked} onSave={v => save(v ?? '')} />
       : <Field key={id} label={label} value={value} area={area} disabled={locked} onSave={save} />
   }
-  const sign = (slot: string, signature: object | null) => run(db.rpc('set_form_signature', { form: form.id, slot, signature }))
+  const sign = (slot: string, signature: JobForm['signatures'][string] | null) => setForm(f => {
+    const { [slot]: _, ...rest } = f.signatures
+    return { ...f, signatures: signature ? { ...rest, [slot]: signature } : rest }
+  })
+  const forget = () => { if (isNew) try { localStorage.removeItem(key) } catch {} }
+  const leave = () => { if ((dirty || isNew) && !confirm("Leave without saving? Your changes will be discarded.")) return; forget(); back() }
+  async function finish() {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    setBusy(true); setMsg('')
+    const { id, kind, form_date, filled_by_name, checks, answers, signatures } = form
+    const values = { form_date, checks, answers, signatures, saved_at: new Date().toISOString() }
+    const { data, error } = isNew
+      ? await db.from('job_forms').insert({ id, job_id: job.id, kind, filled_by_name, ...values }).select('id')
+      : await db.from('job_forms').update(values).eq('id', id).eq('updated_at', initial.updated_at!).select('id')
+    setBusy(false)
+    if (error) return setMsg(`Not saved: ${error.message}`)
+    if (!data.length) return setMsg('Not saved: someone else changed this form. Go back and open it again.')
+    forget(); window.dispatchEvent(new Event('db-change')); back()
+  }
   return <>
-    <button className="link" onClick={back}>← All forms</button>
+    <button className="link" onClick={leave}>← All forms</button>
     <section>
       <h3>{def.title}</h3>
       <div className="summary">
         <p><strong>Project name:</strong> {job.name || 'Untitled job'}</p>
         <p><strong>{def.nameLabel}:</strong> {form.filled_by_name}</p>
       </div>
-      <DateField label={def.dateLabel} value={form.form_date} disabled={locked} onSave={form_date => run(db.from('job_forms').update({ form_date: form_date ?? today() }).eq('id', form.id))} />
+      <DateField label={def.dateLabel} value={form.form_date} disabled={locked} onSave={form_date => setForm(f => ({ ...f, form_date: form_date ?? today() }))} />
       {def.fields?.map(([id, label, type]) => answer(id, label, type))}
       {def.purpose && <p className="muted">{def.purpose}</p>}
       {def.sections.map((section, i) => <div key={i}>
         {section.title && <h3>{section.title}</h3>}
         <div className="formitems">{section.items.map(([id, label, extra]) => <div key={id}>
-          <label><input type="checkbox" checked={!!form.checks[id]} disabled={locked} onChange={e => run(db.rpc('set_form_check', { form: form.id, item: id, checked: e.target.checked }))} />
+          <label><input type="checkbox" checked={!!form.checks[id]} disabled={locked} onChange={e => { const on = e.target.checked; setForm(f => ({ ...f, checks: { ...f.checks, [id]: on } })) }} />
             <span>{label}{extra?.note && <em>{extra.note}</em>}</span></label>
           {extra?.bullets && <ul>{extra.bullets.map(b => <li key={b}>{b}</li>)}</ul>}
           {extra?.fields && <div className="writein">{extra.fields.map(([field, name, type]) => answer(field, name, type))}</div>}
@@ -78,41 +108,35 @@ function Form({ job, form, back }: { job: Job; form: JobForm; back: () => void }
         </div>
       })}
       <div className="actions">
-        <button className="primary" onClick={() => formPdf(job.name || 'Untitled job', form).catch(() => setMsg("The PDF didn't generate. Try again."))}>Download PDF</button>
-        {!locked && <button className="danger" onClick={async () => { if (confirm('Delete this form?') && await run(db.from('job_forms').delete().eq('id', form.id))) back() }}>Delete form</button>}
+        <button className="primary finish" disabled={busy} onClick={finish}>{busy ? 'Saving…' : 'Finish & Send to JobTread'}</button>
+        {!isNew && !locked && <button className="danger" onClick={async () => { if (confirm('Delete this form?') && await run(db.from('job_forms').delete().eq('id', form.id))) back() }}>Delete form</button>}
       </div>
+      <p className="muted">JobTread sending isn't connected yet. Finished forms are saved here and wait to be sent.</p>
       <p role="status" className="muted">{[open && `${open} item${open > 1 ? 's' : ''} not checked`, msg].filter(Boolean).join(' · ')}</p>
     </section>
-    {signing && <SignaturePad label={signing[1]} onClose={() => setSigning(null)} onSave={async image => {
-      if (await sign(signing[0], { image, name: me.name, at: new Date().toISOString() })) setSigning(null)
-    }} />}
+    {signing && <SignaturePad label={signing[1]} onClose={() => setSigning(null)} onSave={image => { sign(signing[0], { image, name: me.name, at: new Date().toISOString() }); setSigning(null) }} />}
   </>
 }
 
 export function Forms({ job }: { job: Job }) {
   const me = useContext(Me)
   const forms = useForms(job.id)
-  const [openId, setOpenId] = useState('')
-  const [busy, setBusy] = useState(false)
-  const form = forms?.find(f => f.id === openId)
-  if (form) return <Form job={job} form={form} back={() => setOpenId('')} />
-  async function start(kind: FormKind) {
-    setBusy(true)
-    const id = crypto.randomUUID()
+  const [opened, setOpened] = useState<Draft | null>(null)
+  if (opened) return <Form job={job} initial={opened} back={() => setOpened(null)} />
+  function start(kind: FormKind) {
     // Dates already on the job start the form off; they stay editable.
-    const answers = formDef(kind).fields ? { start: job.kickoff_date ?? '', end: job.target_date ?? '' } : {}
-    if (await run(db.from('job_forms').insert({ id, job_id: job.id, kind, form_date: today(), filled_by_name: me.name, answers }))) setOpenId(id)
-    setBusy(false)
+    const answers: Record<string, string> = formDef(kind).fields ? { start: job.kickoff_date ?? '', end: job.target_date ?? '' } : {}
+    setOpened(readDraft(draftKey(job.id, kind)) ?? { id: crypto.randomUUID(), kind, form_date: today(), filled_by_name: me.name, checks: {}, answers, signatures: {} })
   }
   return <section><h3>Forms</h3>
     {!forms && <p className="muted">Loading…</p>}
     {forms && (Object.keys(FORMS) as FormKind[]).map(kind => <div key={kind} className="formkind">
-      <strong>{FORMS[kind].title}</strong>
-      {forms.filter(f => f.kind === kind).map(f => <button key={f.id} className="item" onClick={() => setOpenId(f.id)}>
+      <div className="heading"><strong>{FORMS[kind].title}</strong>
+        <button className="addform" aria-label={`Start new ${FORMS[kind].title}`} title="Start new" onClick={() => start(kind)}>+</button></div>
+      {forms.filter(f => f.kind === kind).map(f => <button key={f.id} className="item" onClick={() => setOpened(f)}>
         <span>{fmt(f.form_date)} · {f.filled_by_name}</span>
-        <small>{signedCount(f) === FORMS[kind].signers.length ? 'Signed' : `${signedCount(f)} of ${FORMS[kind].signers.length} signed`}</small>
+        <small>{signedCount(f) === FORMS[kind].signers.length ? 'Waiting for JobTread' : `${signedCount(f)} of ${FORMS[kind].signers.length} signed`}</small>
       </button>)}
-      <button disabled={busy} onClick={() => start(kind)}>Start new</button>
     </div>)}
   </section>
 }
