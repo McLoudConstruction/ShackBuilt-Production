@@ -151,7 +151,7 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
-      <span className="muted">{[contactNames(j), j.pm && `PM: ${j.pm}`, j.status === 'upcoming' && j.kickoff_date && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
+      <span className="muted">{[contactNames(j), j.pm && `PM: ${j.pm}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
     </button>)}
   </>
 }

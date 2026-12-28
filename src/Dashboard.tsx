@@ -34,7 +34,7 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { da
       </button>)}
     </section>
     <section><h2>Kicking off soon <small>next 30 days</small></h2>
-      {!soon.length && <p className="muted">None. Set a kickoff date on an upcoming job to see it here.</p>}
+      {!soon.length && <p className="muted">None. Set a kickoff date on a job to see it here.</p>}
       {soon.map(({ job, date }) => <button key={job.id} className="item" onClick={() => openJob(job.id)}>
         <span><strong>{job.name || 'Untitled job'}</strong><br /><small>{job.pm && `PM: ${job.pm}`}</small></span>
         <span className={date < today() ? 'late' : ''}>{fmt(date)}</span>

@@ -41,13 +41,14 @@ export function layout<T extends { start_time?: string | null; duration_minutes?
   return blocks
 }
 
-/** Upcoming jobs starting within `days` (or already past their date). Falls back to the date entered in a meeting. */
+/** Jobs starting within `days`. Upcoming jobs stay listed once past their date; active ones drop off the day after.
+    Falls back to the date entered in a meeting. */
 export function kickingOff(data: Data, days = 30) {
   const limit = addDays(today(), days)
   const fromMeeting = (j: Job) => data.events.filter(e => e.section === 'kick' && e.event_date && e.job.trim().toLowerCase() === j.name.trim().toLowerCase()).pop()?.event_date ?? null
-  return data.jobs.filter(j => j.status === 'upcoming')
+  return data.jobs.filter(j => j.status !== 'complete')
     .map(j => ({ job: j, date: j.kickoff_date ?? fromMeeting(j) }))
-    .filter((x): x is { job: Job; date: string } => !!x.date && x.date <= limit)
+    .filter((x): x is { job: Job; date: string } => !!x.date && x.date <= limit && (x.job.status === 'upcoming' || x.date >= today()))
     .sort((a, b) => a.date.localeCompare(b.date))
 }
 
