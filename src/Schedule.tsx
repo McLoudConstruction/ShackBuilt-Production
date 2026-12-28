@@ -141,7 +141,7 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
       {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
       <select className="who" aria-label="Show" value={who} onChange={e => setWho(e.target.value)}>
         <option value={email}>My items</option><option value="">Everyone</option>
-        {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{m.name || m.email}</option>)}
+        {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}
       </select>
       {admin && <button className="plus" aria-label="New Assignment" title="New Assignment" aria-haspopup="dialog" onClick={() => setAdding(true)}>+</button>}
       {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}

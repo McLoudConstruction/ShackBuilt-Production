@@ -11,3 +11,12 @@ test('several people on one assignment', () => {
   assert.notEqual(colorOf(members, 'a@x'), colorOf(members, 'b@x'))
   assert.equal(colorOf(members, 'b@x'), '#000000')
 })
+
+test('nicknames replace names wherever they are typed', async () => {
+  const { shown, displayName } = await import('../src/logic.ts')
+  const team = [{ email: 'c@x', name: 'Chris Chapman', nickname: 'Chappy' }] as any
+  assert.equal(displayName(team[0]), 'Chappy')
+  assert.equal(shown(team, 'chris chapman'), 'Chappy')
+  assert.equal(shown(team, 'Blake & Chris Chapman'), 'Blake & Chappy')
+  assert.equal(shown(team, 'Chris'), 'Chris')
+})

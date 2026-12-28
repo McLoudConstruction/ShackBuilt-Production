@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Session } from '@supabase/supabase-js'
 import { db, run, useData } from './db'
+import { displayName } from './logic'
 import { AcceptInvite, inviteCode } from './Invite'
 import { Dashboard } from './Dashboard'
 import { JobDetail, JobList } from './Jobs'
@@ -47,7 +48,7 @@ function App({ email }: { email: string }) {
   const admin = me?.role === 'admin'
   const unread = data.notifications.filter(n => !n.read_at).length
   return <Team.Provider value={{ members: data.members, admin }}>
-    <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <NavMenu name={me?.name || email.split('@')[0]} unread={unread} items={[
+    <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <NavMenu name={me ? displayName(me) : email.split('@')[0]} unread={unread} items={[
       { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks', badge: unread, go: () => go('dashboard') },
       { label: 'Schedule', active: tab === 'schedule', go: () => go('schedule') },
       { label: 'Jobs', active: tab === 'jobs', go: () => go('jobs') },

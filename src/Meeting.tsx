@@ -2,7 +2,7 @@ import { useContext, useState } from 'react'
 import { db, run, type Data, type Ev, type Meeting as M, type Snapshot } from './db'
 import { Attendees } from './Attendees'
 import { ImportMeeting } from './Import'
-import { addDays, agenda, fmt, today, week } from './logic'
+import { addDays, agenda, fmt, shown, today, week, withNicknames } from './logic'
 import { AddTodo } from './Schedule'
 import { asText, makePdf } from './pdf'
 import { Add, addTask, Field, TaskRow, Team } from './ui'
@@ -21,10 +21,11 @@ function Past({ m, s }: { m: M; s: Snapshot }) {
 
 function Events({ data, m, section, title, dateLabel }: { data: Data; m: M; section: Ev['section']; title: string; dateLabel: string }) {
   const set = (id: string, patch: Partial<Ev>) => run(db.from('events').update(patch).eq('id', id))
+  const { members } = useContext(Team)
   return <section><h2>{title}</h2><p className="muted">{week(addDays(m.meeting_date, 7))}</p>
     {data.events.filter(e => e.meeting_id === m.id && e.section === section).map(e => <div className="grid row" key={e.id}>
       <Field label="Job" value={e.job} list="jobnames" onSave={job => set(e.id, { job })} />
-      <Field label="PM" value={e.pm} onSave={pm => set(e.id, { pm })} />
+      <Field label="PM" value={shown(members, e.pm)} onSave={pm => set(e.id, { pm })} />
       <Field label={dateLabel} type="date" value={e.event_date ?? ''} onSave={v => set(e.id, { event_date: v || null })} />
       <Field area label={section === 'kick' ? 'What needs to be ready' : 'Type, attendees, open items'} value={e.details} onSave={details => set(e.id, { details })} />
       <Field area label="Meeting notes" value={e.notes} onSave={notes => set(e.id, { notes })} />
@@ -48,12 +49,13 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
   if (!m) return <section><p>No meetings yet.</p><button className="primary" onClick={start}>Start this week's meeting</button> {importButton}</section>
   const s = m.closed_at && m.snapshot ? m.snapshot : agenda(data, m)
   const set = (patch: Partial<M>) => run(db.from('meetings').update(patch).eq('id', m.id))
+  const printed = withNicknames(data.members, m, s)
   return <>
     <header><h1>Production Meeting</h1>
       <label className="field"><span>Meeting</span><select value={m.id} onChange={e => setPick(e.target.value)}>
         {[...data.meetings].reverse().map(x => <option key={x.id} value={x.id}>{x.meeting_date}{x.closed_at ? '' : ' (open)'}</option>)}</select></label>
     </header>
-    {m.closed_at ? <Past m={m} s={s} /> : <div key={m.id}>
+    {m.closed_at ? <Past m={printed.meeting} s={printed.snapshot} /> : <div key={m.id}>
       <section><div className="grid">
         <Attendees members={data.members} value={m.attendees} onSave={attendees => set({ attendees })} />
       </div></section>
@@ -61,7 +63,7 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
       {!s.jobs.length && <p className="muted">No active jobs. Add them on the Jobs tab.</p>}
       {s.jobs.map(j => <section key={j.id} className="job">
         <button className="title" onClick={() => openJob(j.id)}>{j.name || 'Untitled job'} ›</button>
-        <p className="muted">{[j.pm && `PM: ${j.pm}`, j.target_date && `Finish: ${j.target_date}`].filter(Boolean).join(' · ')}</p>
+        <p className="muted">{[j.pm && `PM: ${shown(data.members, j.pm)}`, j.target_date && `Finish: ${j.target_date}`].filter(Boolean).join(' · ')}</p>
         <Field area label="Status and blockers" value={j.blockers} onSave={blockers => run(db.from('jobs').update({ blockers }).eq('id', j.id))} />
         <h3>Completed this week</h3>{j.done.map(t => <TaskRow key={t.id} t={t} />)}
         <h3>To complete next week</h3>{j.next.map(t => <TaskRow key={t.id} t={t} plan />)}
@@ -76,8 +78,8 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
       <section><h2>Action items and notes</h2><Field area label="Notes" value={m.notes} onSave={notes => set({ notes })} /></section>
     </div>}
     <div className="actions">
-      <button className="primary" onClick={() => makePdf(m, s).catch(() => setMsg("The PDF didn't generate. Try again."))}>Download printable PDF</button>
-      <button onClick={() => navigator.clipboard.writeText(asText(m, s)).then(() => setMsg('Copied.'), () => setMsg("Couldn't copy here."))}>Copy as text</button>
+      <button className="primary" onClick={() => makePdf(printed.meeting, printed.snapshot).catch(() => setMsg("The PDF didn't generate. Try again."))}>Download printable PDF</button>
+      <button onClick={() => navigator.clipboard.writeText(asText(printed.meeting, printed.snapshot)).then(() => setMsg('Copied.'), () => setMsg("Couldn't copy here."))}>Copy as text</button>
       {!m.closed_at && <button onClick={async () => {
         if (!confirm('Close this meeting? It is saved to history and next week starts.')) return
         // Re-read the row so notes saved a moment ago are included.

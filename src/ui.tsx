@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
-import { addDays, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
+import { addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
@@ -185,7 +185,7 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
   const locked = t.kind === 'todo' && !admin
   const set = (patch: Partial<Task>) => run(db.from('tasks').update(patch).eq('id', t.id))
   const people = peopleOn(members, t).map(displayName).join(' & ')
-  const who = [t.assignee, people, t.internal].filter(Boolean).join(' / ')
+  const who = [t.assignee, people, shown(members, t.internal)].filter(Boolean).join(' / ')
   const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
   const scheduling = <>
     <MemberPicker label="Assigned to" value={assignees(t)} disabled={locked} onChange={v => set(assignment(v))} />

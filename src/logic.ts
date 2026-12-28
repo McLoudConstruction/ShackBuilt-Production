@@ -1,6 +1,24 @@
 import type { Data, Job, Member, Meeting, Snapshot, Task } from './db'
 
-export const displayName = (m: Member) => m.name || m.email.split('@')[0]
+export const displayName = (m: Member) => m.nickname || m.name || m.email.split('@')[0]
+/** A typed name (PM, attendee, name from a sheet) as the person's nickname, if they have one. Handles "A & B". */
+export function shown(members: Member[], text: string) {
+  return text.split(/(\s*[&,/]\s*)/).map(part => members.find(m => m.nickname && m.name.trim().toLowerCase() === part.trim().toLowerCase())?.nickname ?? part).join('')
+}
+/** A meeting and its contents with nicknames in place of names, for history, PDF and text copy. */
+export function withNicknames(members: Member[], meeting: Meeting, s: Snapshot) {
+  const swap = (v: string) => shown(members, v)
+  const task = (t: Task) => ({ ...t, who: t.who && swap(t.who), internal: swap(t.internal) })
+  return {
+    meeting: { ...meeting, attendees: swap(meeting.attendees) },
+    snapshot: {
+      ...s,
+      jobs: s.jobs.map(j => ({ ...j, pm: swap(j.pm), done: j.done.map(task), next: j.next.map(task), todos: j.todos?.map(task) })),
+      events: s.events.map(e => ({ ...e, pm: swap(e.pm) })),
+      checklist: s.checklist.map(t => ({ ...t, ...task(t) })),
+    },
+  }
+}
 const NO_EMAIL = '@no-email.invalid' // .invalid can never receive mail or sign in
 export const hasEmail = (m: Member) => !m.email.endsWith(NO_EMAIL)
 export const placeholderEmail = (id: string) => id + NO_EMAIL

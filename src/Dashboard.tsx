@@ -1,5 +1,5 @@
 import { db, run, type Data } from './db'
-import { byDate, fmt, isOn, kickingOff, today } from './logic'
+import { byDate, fmt, isOn, kickingOff, shown, today } from './logic'
 import { AddTodo } from './Schedule'
 import { TaskRow } from './ui'
 
@@ -30,13 +30,13 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { da
     <section><h2>Active projects <small>{active.length}</small></h2>
       {!active.length && <p className="muted">No active projects.</p>}
       {active.map(j => <button key={j.id} className="item" onClick={() => openJob(j.id)}>
-        <span><strong>{j.name || 'Untitled job'}</strong><br /><small>{[j.pm && `PM: ${j.pm}`, j.target_date && `Finish: ${fmt(j.target_date)}`].filter(Boolean).join(' · ')}</small></span><span>›</span>
+        <span><strong>{j.name || 'Untitled job'}</strong><br /><small>{[j.pm && `PM: ${shown(data.members, j.pm)}`, j.target_date && `Finish: ${fmt(j.target_date)}`].filter(Boolean).join(' · ')}</small></span><span>›</span>
       </button>)}
     </section>
     <section><h2>Kicking off soon <small>next 30 days</small></h2>
       {!soon.length && <p className="muted">None. Set a kickoff date on a job to see it here.</p>}
       {soon.map(({ job, date }) => <button key={job.id} className="item" onClick={() => openJob(job.id)}>
-        <span><strong>{job.name || 'Untitled job'}</strong><br /><small>{job.pm && `PM: ${job.pm}`}</small></span>
+        <span><strong>{job.name || 'Untitled job'}</strong><br /><small>{job.pm && `PM: ${shown(data.members, job.pm)}`}</small></span>
         <span className={date < today() ? 'late' : ''}>{fmt(date)}</span>
       </button>)}
     </section>

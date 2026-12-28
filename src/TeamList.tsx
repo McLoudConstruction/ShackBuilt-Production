@@ -14,6 +14,8 @@ function Person({ m, members, self, note, setNote }: { m: Member; members: Membe
   const { link, msg } = note
   const setMsg = (msg: string) => setNote(m.email, { link, msg })
   const [busy, setBusy] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const nicked = adding || !!m.nickname
   const set = (patch: Partial<Member>) => run(db.from('members').update(patch).eq('email', m.email))
   const next = clean(email)
   const changed = !!next && next !== m.email
@@ -38,6 +40,8 @@ function Person({ m, members, self, note, setNote }: { m: Member; members: Membe
   return <div className="grid row">
     <p>{hasEmail(m) ? m.email : <span className="muted">No email yet</span>}</p>
     <Field label="Name" value={m.name} onSave={name => name.trim() && set({ name: name.trim() })} />
+    <label className="check"><input type="checkbox" checked={nicked} onChange={e => { setAdding(e.target.checked); if (!e.target.checked && m.nickname) set({ nickname: '' }) }} />Add nickname</label>
+    {nicked && <Field label="Nickname" value={m.nickname ?? ''} onSave={nickname => set({ nickname: nickname.trim() })} />}
     <label className="field"><span>Role</span><select value={m.role} disabled={self} onChange={e => set({ role: e.target.value as Member['role'] })}>
       <option value="member">Member</option><option value="admin">Admin</option></select></label>
     <label className="field"><span>Calendar color <i className="dot" style={{ background: colorOf(members, m.email) }} /></span><select value={m.color ?? ''} onChange={e => set({ color: e.target.value })}>
@@ -59,6 +63,7 @@ function Person({ m, members, self, note, setNote }: { m: Member; members: Membe
 
 export function TeamList({ members, email }: { members: Member[]; email: string }) {
   const [result, setResult] = useState('')
+  const [nick, setNick] = useState(false)
   const [notes, setNotes] = useState<Record<string, Note>>({})
   const setNote = (address: string, note: Note) => setNotes(all => ({ ...all, [address]: note }))
   return <section><h2>Team</h2>
@@ -67,17 +72,19 @@ export function TeamList({ members, email }: { members: Member[]; email: string 
     <form className="grid" onSubmit={async e => {
       e.preventDefault()
       const form = e.currentTarget, f = new FormData(form)
-      const name = String(f.get('name')).trim(), address = clean(f.get('email'))
+      const name = String(f.get('name')).trim(), nickname = String(f.get('nickname') ?? '').trim(), address = clean(f.get('email'))
       if (!name) return
       if (address && members.some(m => m.email === address)) return setResult('Someone already has that email.')
       const used = members.map(m => colorOf(members, m.email))
       const color = Object.values(COLORS).find(c => !used.includes(c)) ?? ''
       setResult('')
-      if (await run(db.from('members').insert({ name, email: address || placeholderEmail(crypto.randomUUID()), role: f.get('role'), color }))) {
-        form.reset(); setResult(address ? `Added. Tap Invite next to ${name} when you're ready.` : 'Added. Add their email whenever you want to invite them.')
+      if (await run(db.from('members').insert({ name, nickname, email: address || placeholderEmail(crypto.randomUUID()), role: f.get('role'), color }))) {
+        form.reset(); setNick(false); setResult(address ? `Added. Tap Invite next to ${name} when you're ready.` : 'Added. Add their email whenever you want to invite them.')
       }
     }}>
       <label className="field"><span>Name</span><input name="name" required /></label>
+      <label className="check"><input type="checkbox" checked={nick} onChange={e => setNick(e.target.checked)} />Add nickname</label>
+      {nick && <label className="field"><span>Nickname</span><input name="nickname" /></label>}
       <label className="field"><span>Email (optional)</span><input name="email" type="email" autoComplete="off" /></label>
       <label className="field"><span>Role</span><select name="role"><option value="member">Member</option><option value="admin">Admin</option></select></label>
       <button className="primary wide">Add to team</button>

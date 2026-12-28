@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Member } from './db'
-import { displayName } from './logic'
+import { displayName, shown } from './logic'
 
 const split = (v: string) => v.split(',').map(s => s.trim()).filter(Boolean)
 
 /** Check off who is present. Saved as a list of names, so history, PDF and text copy read it as before. */
 export function Attendees({ members, value, onSave }: { members: Member[]; value: string; onSave: (v: string) => Promise<boolean> }) {
-  const [present, setPresent] = useState(() => split(value))
+  // Names saved before someone had a nickname still tick the right box.
+  const read = () => [...new Set(split(value).map(n => shown(members, n)))]
+  const [present, setPresent] = useState(read)
   const saving = useRef(0)
-  useEffect(() => { if (!saving.current) setPresent(split(value)) }, [value])
+  useEffect(() => { if (!saving.current) setPresent(read()) }, [value, members])
   const names = [...new Set([...members.map(displayName), ...present])]
   async function toggle(name: string, on: boolean) {
     const next = on ? [...present, name] : present.filter(n => n !== name)

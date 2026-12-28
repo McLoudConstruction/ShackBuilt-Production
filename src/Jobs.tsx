@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import { db, run, type Data, type Job, type Photo } from './db'
-import { byDate, contactName, contactNames, fmt, today } from './logic'
+import { shown, byDate, contactName, contactNames, fmt, today } from './logic'
 import { AddTodo, DayView, ListView } from './Schedule'
 import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
 
@@ -74,11 +74,12 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
   // Decided on opening, so the form never collapses while someone is typing.
   const [editing, setEditing] = useState(!filled)
   const [adding, setAdding] = useState(false)
+  const { members } = useContext(Team)
   const lines = [
     ['Job name', job.name],
     ['Contact Name', contactNames(job)],
     ['Address', job.address],
-    ['PM', job.pm],
+    ['PM', shown(members, job.pm)],
     ['Status', job.status[0].toUpperCase() + job.status.slice(1)],
     ['Kickoff date', job.kickoff_date && fmt(job.kickoff_date)],
     ['Target finish', job.target_date && fmt(job.target_date)],
@@ -94,7 +95,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
         ? <Field label="Second Contact Name" value={job.contact_name_2 ?? ''} onSave={contact_name_2 => set({ contact_name_2 })} />
         : <button type="button" className="link add-contact" onClick={() => setAdding(true)}>+ Add another contact</button>}
       {job.jobtread_id ? <Synced label="Address" value={job.address} /> : <Field label="Address" value={job.address} onSave={address => set({ address })} />}
-      <Field label="PM" value={job.pm} onSave={pm => set({ pm })} />
+      <Field label="PM" value={shown(members, job.pm)} onSave={pm => set({ pm })} />
       <label className="field"><span>Status</span><select value={job.status} onChange={e => set({ status: e.target.value as Job['status'] })}>
         <option value="upcoming">Upcoming</option><option value="active">Active</option><option value="complete">Complete</option></select></label>
       <DateField label="Kickoff date" value={job.kickoff_date} onSave={kickoff_date => set({ kickoff_date })} />
@@ -163,7 +164,7 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
-      <span className="muted">{[contactNames(j), j.pm && `PM: ${j.pm}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
+      <span className="muted">{[contactNames(j), j.pm && `PM: ${shown(data.members, j.pm)}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
     </button>)}
   </>
 }

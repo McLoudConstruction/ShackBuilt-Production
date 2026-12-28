@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { db, type Member } from './db'
+import { displayName } from './logic'
 import { signOut } from './push'
 import { PushSettings } from './PushSettings'
 import { TeamList } from './TeamList'
@@ -14,7 +15,7 @@ export function Settings({ members, email }: { members: Member[]; email: string 
     <nav className="subnav">{tabs.map(([t, label]) => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{label}</button>)}</nav>
     {tab === 'account' && <>
     <section><h2>Your account</h2>
-      <p>{me?.name || 'No name yet'}<br /><span className="muted">{email} · {admin ? 'Admin' : 'Member'}</span></p>
+      <p>{me ? displayName(me) : 'No name yet'}<br /><span className="muted">{email} · {admin ? 'Admin' : 'Member'}</span></p>
       {!admin && <p className="muted">Ask an admin to change your name.</p>}
       <button onClick={() => signOut()}>Sign out</button>
     </section>
