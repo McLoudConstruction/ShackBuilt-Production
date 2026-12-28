@@ -40,9 +40,9 @@ export function toSnapshot(m: Imported, jobIds: string[], meetingId: string, new
   }
 }
 
-/** Unfinished items on matched jobs that aren't already open there, ready to add to the current lists. */
+/** Unfinished items on matched jobs that aren't already open there, ready to add as Assignments. */
 export function carryOver(m: Imported, jobIds: string[], data: Data) {
-  const rows: { job_id: string; kind: 'weekly'; title: string; note: string; assignee: string; internal: string }[] = []
+  const rows: { job_id: string; kind: 'todo'; title: string; note: string; assignee: string; internal: string }[] = []
   m.jobs.forEach((j, i) => {
     const job_id = jobIds[i]
     if (!job_id) return
@@ -50,7 +50,7 @@ export function carryOver(m: Imported, jobIds: string[], data: Data) {
       const title = x.title.trim()
       if (!title || x.done) continue
       if (data.tasks.some(t => t.job_id === job_id && !t.done_at && same(t.title, title)) || rows.some(r => r.job_id === job_id && same(r.title, title))) continue
-      rows.push({ job_id, kind: 'weekly', title, note: x.note, assignee: x.trade, internal: x.who })
+      rows.push({ job_id, kind: 'todo', title, note: x.note, assignee: x.trade, internal: x.who })
     }
   })
   return rows

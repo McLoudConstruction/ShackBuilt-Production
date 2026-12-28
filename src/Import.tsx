@@ -135,7 +135,7 @@ export function ImportMeeting({ data, onClose }: { data: Data; onClose: (savedId
     <section>
       <label className="check"><input type="checkbox" checked={update} onChange={e => setUpdate(e.target.checked)} />Also update current jobs</label>
       <p className="muted">{update
-        ? `Creates ${created} new ${created === 1 ? 'job' : 'jobs'}, adds ${carried} open ${carried === 1 ? 'item' : 'items'}, and fills blank PM, finish date and status. Nothing already entered is replaced.`
+        ? `Creates ${created} new ${created === 1 ? 'job' : 'jobs'}, adds ${carried} open ${carried === 1 ? 'item' : 'items'} as Assignments, and fills blank PM, finish date and status. Nothing already entered is replaced.`
         : 'Saves to meeting history only. Current jobs stay as they are.'}</p>
     </section>
     <div className="actions">
