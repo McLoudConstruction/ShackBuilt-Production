@@ -78,13 +78,19 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   const list = items.flatMap(t => blocksOf(t).filter(b => daysOn(b).includes(day)).map((b, n) => ({ ...t, ...b, key: `${t.id}-${n}` })))
   const untimed = list.filter(t => !t.start_time && !fullDays(t))
   const open = items.find(t => t.id === openId) // the saved item, not one day's copy of it
-  const label = (t: Task) => `${t.title} · ${jobName(t)}${fullDays(t) > 1 ? ` · day ${daysOn(t).indexOf(day) + 1} of ${fullDays(t)}` : ''}${fullDays(t) ? ` · ${WORK_HOURS}` : ''}`
+  // Each line shrinks until its longest unbreakable piece fits the box (see .block in style.css).
+  const fit = (chars: number) => ({ '--chars': chars }) as React.CSSProperties
+  const longest = (text: string) => fit(Math.max(...text.split(/[\s-]+/).map(w => w.length)))
   // One box per person, side by side; a single plain one when nobody is assigned.
   const boxes = (t: Task) => {
     const people = peopleOn(members, t)
     return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`block${t.done_at ? ' done' : ''}`}
       style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}>
-      {m && <strong>{displayName(m)}</strong>}<span>{label(t)}</span>
+      <strong style={longest(jobName(t))}>{jobName(t)}</strong>
+      <span style={longest(t.title)}>{t.title}</span>
+      {fullDays(t) > 1 && <span style={longest('day of')}>day {daysOn(t).indexOf(day) + 1} of {fullDays(t)}</span>}
+      {!!fullDays(t) && <span className="hours" style={fit(WORK_HOURS.length)}>{WORK_HOURS}</span>}
+      {m && <em style={longest(displayName(m))}>{displayName(m)}</em>}
     </button>)
   }
   return <>
