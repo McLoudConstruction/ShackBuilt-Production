@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { db, run, type Data, type Job, type Task } from './db'
-import { addDays, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
-import { DateField, DurationSelect, MemberSelect, TaskRow, Team, TimeField } from './ui'
+import { db, run, type Data, type ExtraBlock, type Job, type Task } from './db'
+import { addDays, blocksOf, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
+import { DateField, DurationSelect, ExtraDays, MemberSelect, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
 export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check'; on?: string | null; onClose?: () => void }) {
@@ -14,6 +14,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
   const [date, setDate] = useState<string | null>(on)
   const [start, setStart] = useState<string | null>(null)
   const [length, setLength] = useState<number | null>(null)
+  const [extra, setExtra] = useState<ExtraBlock[]>([])
   useEffect(() => setDate(on), [on])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -22,10 +23,10 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     e.preventDefault()
     if (!title.trim() || !job || busy) return
     setBusy(true)
-    const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date, start_time: start, duration_minutes: length }))
+    const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date, start_time: start, duration_minutes: length, ...(extra.length ? { extra_blocks: extra } : {}) }))
     setBusy(false)
     setFailed(!ok)
-    if (ok) { setTitle(''); setStart(null); setLength(null); close() }
+    if (ok) { setTitle(''); setStart(null); setLength(null); setExtra([]); close() }
   }}>
     <label className="field wide"><span>{label}</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
     {!jobId && <label className="field"><span>Job</span><select value={job} onChange={e => setJob(e.target.value)} required>
@@ -37,6 +38,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     <DateField label="Scheduled" value={date} onSave={setDate} />
     <DurationSelect value={length} onChange={v => { setLength(v); if ((v ?? 0) >= DAY) setStart(null) }} />
     {(length ?? 0) < DAY && <TimeField label="Start time" value={start} onSave={setStart} />}
+    {kind === 'todo' && date && <ExtraDays blocks={extra} first={date} onChange={setExtra} />}
     <button className="primary" disabled={busy}>Add {label}</button>
     <button type="button" onClick={close}>Cancel</button>
     {failed && <p role="alert" className="wide late">That didn't save. Check your connection and try again.</p>}
@@ -70,9 +72,10 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     setOpenId('')
     return () => cancelAnimationFrame(frame)
   }, [day])
-  const list = items.filter(t => daysOn(t).includes(day))
+  // One entry per block that lands on this day, carrying that block's time.
+  const list = items.flatMap(t => blocksOf(t).filter(b => daysOn(b).includes(day)).map((b, n) => ({ ...t, ...b, key: `${t.id}-${n}` })))
   const untimed = list.filter(t => !t.start_time && !fullDays(t))
-  const open = list.find(t => t.id === openId)
+  const open = items.find(t => t.id === openId) // the saved item, not one day's copy of it
   const label = (t: Task) => `${t.title} · ${jobName(t)}${fullDays(t) > 1 ? ` · day ${daysOn(t).indexOf(day) + 1} of ${fullDays(t)}` : ''}${fullDays(t) ? ` · ${WORK_HOURS}` : ''}`
   return <>
     <div className="daybar">
@@ -88,13 +91,13 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     {open && <section><TaskRow key={open.id} t={open} jobName={jobName(open)} /><button className="link" onClick={() => setOpenId('')}>Hide</button></section>}
     <div className="calendar">
       {!!untimed.length && <div className="allday"><small>Any time</small>
-        <div>{untimed.map(t => <button key={t.id} className={`block${t.done_at ? ' done' : ''}`} onClick={() => setOpenId(t.id)}>{label(t)}</button>)}</div>
+        <div>{untimed.map(t => <button key={t.key} className={`block${t.done_at ? ' done' : ''}`} onClick={() => setOpenId(t.id)}>{label(t)}</button>)}</div>
       </div>}
       <div className="scroller" ref={scroller}>
         <div className="grid-day">
           {Array.from({ length: 24 }, (_, h) => <div key={h} className="hour" style={{ top: h * HOUR }}><span>{h ? clock(`${String(h).padStart(2, '0')}:00`) : ''}</span></div>)}
           <div className="events">
-            {layout(list).map(b => <button key={b.item.id} className={`block${b.item.done_at ? ' done' : ''}`} onClick={() => setOpenId(b.item.id)}
+            {layout(list).map(b => <button key={b.item.key} className={`block${b.item.done_at ? ' done' : ''}`} onClick={() => setOpenId(b.item.id)}
               style={{ top: b.start / 60 * HOUR, height: (b.end - b.start) / 60 * HOUR - 2, left: `${b.col / b.cols * 100}%`, width: `calc(${100 / b.cols}% - 2px)` }}>{label(b.item)}</button>)}
           </div>
           {isToday && <div className="now" style={{ top: minute / 60 * HOUR }} />}

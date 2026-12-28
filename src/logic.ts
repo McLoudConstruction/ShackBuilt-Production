@@ -104,3 +104,18 @@ export function agenda(data: Data, meeting: Meeting): Snapshot {
       .sort((a, b) => a.jobName.localeCompare(b.jobName)),
   }
 }
+
+type Scheduled = { scheduled_date: string | null; start_time?: string | null; duration_minutes?: number | null; extra_blocks?: { date: string | null; start: string | null; minutes: number | null }[] }
+/** Every dated block of an assignment: the first day, then any added ones. */
+export const blocksOf = (t: Scheduled) => [
+  { scheduled_date: t.scheduled_date, start_time: t.start_time, duration_minutes: t.duration_minutes },
+  ...(t.extra_blocks ?? []).map(b => ({ scheduled_date: b.date, start_time: b.start, duration_minutes: b.minutes })),
+].filter(b => b.scheduled_date).sort(byDate)
+
+export const lastDay = (t: Scheduled) => blocksOf(t).flatMap(daysOn).sort().pop() ?? ''
+
+/** "Dec 28, 8 AM (4 hr); Dec 29, 8 AM to 5 PM (Full day)" */
+export const when = (t: Scheduled) => blocksOf(t).map(b => dates(b)
+  + (fullDays(b) ? `, ${WORK_HOURS} (${span(b.duration_minutes!)})`
+    : b.start_time ? `, ${clock(b.start_time)}${b.duration_minutes ? ` (${span(b.duration_minutes)})` : ''}`
+    : b.duration_minutes ? ` (${span(b.duration_minutes)})` : '')).join('; ')

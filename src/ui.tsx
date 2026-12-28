@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { db, run, type Task, type Job, type Member } from './db'
-import { clock, DAY, dates, daysOn, displayName, fullDays, span, today, WORK_HOURS } from './logic'
+import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
+import { addDays, clock, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
@@ -79,7 +79,7 @@ export function DurationSelect({ value, onChange, disabled }: { value: number | 
   const options = value && !LENGTHS.includes(value) ? [...LENGTHS, value].sort((a, b) => a - b) : LENGTHS
   return <label className="field"><span>Duration</span><select value={value ?? ''} disabled={disabled} onChange={e => onChange(e.target.value ? Number(e.target.value) : null)}>
     <option value="">Not set</option>
-    {options.map(m => <option key={m} value={m}>{span(m)}{m >= DAY && `, ${WORK_HOURS}${m > DAY ? ' daily' : ''}`}</option>)}
+    {options.map(m => <option key={m} value={m}>{span(m)}{m === 240 && ' (half day)'}{m >= DAY && `, ${WORK_HOURS}${m > DAY ? ' daily' : ''}`}</option>)}
   </select></label>
 }
 
@@ -89,6 +89,29 @@ export function MemberSelect({ label, value, onChange, disabled }: { label: stri
     <option value="">Unassigned</option>
     {members.map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}
   </select></label>
+}
+
+/** More days on the same assignment, each with its own length and start time. */
+export function ExtraDays({ blocks, first, onChange, disabled }: { blocks: ExtraBlock[]; first: string | null; onChange: (v: ExtraBlock[]) => void; disabled?: boolean }) {
+  const set = (i: number, patch: Partial<ExtraBlock>) => onChange(blocks.map((b, n) => n === i ? { ...b, ...patch } : b))
+  const add = () => {
+    // Suggests the weekday after the latest one.
+    const lengths = [{ scheduled_date: first }, ...blocks.map(b => ({ scheduled_date: b.date, duration_minutes: b.minutes }))].flatMap(daysOn).sort()
+    let date = addDays(lengths.pop() ?? today(), 1)
+    while (!(new Date(date + 'T12:00:00Z').getUTCDay() % 6)) date = addDays(date, 1)
+    onChange([...blocks, { date, start: null, minutes: null }])
+  }
+  return <>
+    {blocks.map((b, i) => <fieldset key={i} className="extraday wide"><legend>Also on</legend>
+      <div className="grid">
+        <DateField label="Date" value={b.date} disabled={disabled} onSave={date => set(i, { date })} />
+        <DurationSelect value={b.minutes} disabled={disabled} onChange={minutes => set(i, (minutes ?? 0) >= DAY ? { minutes, start: null } : { minutes })} />
+        {(b.minutes ?? 0) < DAY && <TimeField label="Start time" value={b.start} disabled={disabled} onSave={start => set(i, { start })} />}
+      </div>
+      {!disabled && <button type="button" className="danger" onClick={() => onChange(blocks.filter((_, n) => n !== i))}>Remove this day</button>}
+    </fieldset>)}
+    {!disabled && <button type="button" className="add-contact wide" onClick={add}>+ Add another day</button>}
+  </>
 }
 
 /** Browser speech-to-text, offered on computers only. Phones have a microphone on the keyboard. */
@@ -163,19 +186,20 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
   const set = (patch: Partial<Task>) => run(db.from('tasks').update(patch).eq('id', t.id))
   const member = members.find(m => m.email === t.assigned_to)
   const who = [t.assignee, member && displayName(member), t.internal].filter(Boolean).join(' / ')
-  const late = !t.done_at && !!t.scheduled_date && daysOn(t).at(-1)! < today()
+  const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
   const scheduling = <>
     <MemberSelect label="Assigned to" value={t.assigned_to} disabled={locked} onChange={assigned_to => set({ assigned_to })} />
     <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => set({ scheduled_date })} />
     <DurationSelect value={t.duration_minutes} disabled={locked} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null } : { duration_minutes })} />
     {!fullDays(t) && <TimeField label="Start time" value={t.start_time} disabled={locked} onSave={start_time => set({ start_time })} />}
+    {t.kind === 'todo' && t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} disabled={locked} onChange={extra_blocks => set({ extra_blocks })} />}
   </>
   return <div className="task">
     <div className="line">
       <input type="checkbox" checked={!!t.done_at} aria-label={`Done: ${t.title}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
       <span className={t.done_at ? 'done' : ''}>{t.title}
         <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
-        {t.scheduled_date && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{dates(t)}{fullDays(t) ? `, ${WORK_HOURS} (${span(t.duration_minutes!)})` : t.start_time && `, ${clock(t.start_time)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`}</small>}
+        {when(t) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</small>}
       </span>
       <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>
     </div>
