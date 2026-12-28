@@ -42,16 +42,15 @@ export function ImportMeeting({ data, onClose }: { data: Data; onClose: (savedId
       setM(found)
       setJobIds(found.jobs.map(j => matchJob(data.jobs, j.name) || (j.name ? 'new' : '')))
       // Updating current jobs is for the latest meeting, so old work doesn't come back.
-      setUpdate(!data.meetings.some(x => x.closed_at && x.meeting_date >= found.meeting_date))
+      setUpdate(!data.meetings.some(x => x.closed_at && x.meeting_date > found.meeting_date))
       setMsg('')
     } catch { setMsg("Couldn't read that file.") } finally { setBusy(false) }
   }
 
   const sameDay = m && data.meetings.find(x => x.meeting_date === m.meeting_date)
-  const taken = !!sameDay?.closed_at
   async function save() {
-    if (!m?.meeting_date || taken || busy) return
-    if (sameDay && !confirm(`The open meeting for ${m.meeting_date} will be replaced by this PDF and closed. Continue?`)) return
+    if (!m?.meeting_date || busy) return
+    if (sameDay && !confirm(`Replace the ${sameDay.closed_at ? 'saved' : 'open'} meeting for ${m.meeting_date} with this PDF?`)) return
     setBusy(true); setMsg('Saving…')
     const fail = () => { setBusy(false); setMsg("That didn't save. Check your connection and try again.") }
     const ids = jobIds.map(v => v === 'new' ? '' : v)
@@ -71,7 +70,8 @@ export function ImportMeeting({ data, onClose }: { data: Data; onClose: (savedId
     }
     const id = sameDay?.id ?? crypto.randomUUID()
     const row = {
-      meeting_date: m.meeting_date, lead: m.lead ?? '', attendees: m.attendees.map(s => s.trim()).filter(Boolean).join(', '), notes: m.notes, job_notes: {},
+      meeting_date: m.meeting_date, // A blank on the PDF doesn't erase what the app already had.
+      lead: m.lead || sameDay?.lead || '', attendees: m.attendees.map(s => s.trim()).filter(Boolean).join(', ') || sameDay?.attendees || '', notes: m.notes || sameDay?.notes || '', job_notes: {},
       closed_at: closedAt(m.meeting_date), snapshot: toSnapshot(m, ids, id, () => crypto.randomUUID()),
     }
     if (!await run(sameDay ? db.from('meetings').update(row).eq('id', id) : db.from('meetings').insert({ id, ...row }))) return fail()
@@ -102,8 +102,7 @@ export function ImportMeeting({ data, onClose }: { data: Data; onClose: (savedId
         <Text label="Attendees" value={m.attendees.join(', ')} onChange={v => set({ attendees: v.split(',').map(s => s.trimStart()) })} />
       </div>
       {!m.meeting_date && <p className="late">No date was found. Enter the meeting date.</p>}
-      {taken && <p className="late">There's already a closed meeting on this date.</p>}
-      {sameDay && !taken && <p className="muted">Saving replaces the open meeting on this date.</p>}
+      {sameDay && <p className="late">There's already a {sameDay.closed_at ? 'saved' : 'open'} meeting on this date. Saving replaces it with this PDF.</p>}
     </section>
     {m.jobs.map((j, i) => <section key={i} className="job">
       <div className="grid">
@@ -140,7 +139,7 @@ export function ImportMeeting({ data, onClose }: { data: Data; onClose: (savedId
         : 'Saves to meeting history only. Current jobs stay as they are.'}</p>
     </section>
     <div className="actions">
-      <button className="primary" disabled={busy || taken || !m.meeting_date} onClick={save}>Save to meeting history</button>
+      <button className="primary" disabled={busy || !m.meeting_date} onClick={save}>{sameDay ? 'Replace meeting' : 'Save to meeting history'}</button>
       <button disabled={busy} onClick={() => confirm('Discard this import?') && onClose()}>Cancel</button>
       <span role="status">{msg}</span>
     </div>
