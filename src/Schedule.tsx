@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Task } from './db'
-import { addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
+import { byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
 import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
@@ -127,10 +127,13 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
 /** Each item as a card, in the order given. */
 export function ListView({ items, jobName, empty = 'No assignments to show.' }: { items: Task[]; jobName?: (t: Task) => string; empty?: string }) {
   if (!items.length) return <p className="muted">{empty}</p>
-  return <>{items.map(t => <section key={t.id}>
-    <TaskRow t={t} jobName={jobName?.(t)} />
-    {t.note && <p className="muted pre">{t.note}</p>}
-  </section>)}</>
+  return <div className="listview">{byDay(items).map(({ day, list }) => <div key={day}>
+    <h3 className={day && day < today() ? 'late' : ''}>{day ? new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Not scheduled'}</h3>
+    {list.map(({ item: t, time }, i) => <section key={`${t.id}-${i}`}>
+      <TaskRow t={t} jobName={jobName?.(t)} time={time} />
+      {t.note && <p className="muted pre">{t.note}</p>}
+    </section>)}
+  </div>)}</div>
 }
 
 export function Schedule({ data, email }: { data: Data; email: string }) {

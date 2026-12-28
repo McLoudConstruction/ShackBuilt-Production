@@ -185,7 +185,7 @@ export function Add({ placeholder, onAdd }: { placeholder: string; onAdd: (v: st
   </form>
 }
 
-export function TaskRow({ t, plan, jobName, summary }: { t: Task; plan?: boolean; jobName?: string; summary?: boolean }) {
+export function TaskRow({ t, plan, jobName, summary, time }: { t: Task; plan?: boolean; jobName?: string; summary?: boolean; time?: string }) {
   const [open, setOpen] = useState(false)
   const [more, setMore] = useState(false)
   const { members, admin } = useContext(Team)
@@ -209,7 +209,8 @@ export function TaskRow({ t, plan, jobName, summary }: { t: Task; plan?: boolean
       <span className={t.done_at ? 'done' : ''}>{t.title}
         {!summary && <>
           <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
-          {when(t) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</small>}
+          {/* Under a date header only that day's time is shown. */}
+          {(time ?? when(t)) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time ?? when(t)}</small>}
         </>}
       </span>
       {!summary && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}

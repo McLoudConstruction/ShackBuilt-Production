@@ -159,3 +159,21 @@ export const when = (t: Scheduled) => blocksOf(t).map(b => dates(b)
   + (fullDays(b) ? `, ${WORK_HOURS} (${span(b.duration_minutes!)})`
     : b.start_time ? `, ${clock(b.start_time)}${b.duration_minutes ? ` (${span(b.duration_minutes)})` : ''}`
     : b.duration_minutes ? ` (${span(b.duration_minutes)})` : '')).join('; ')
+
+/** Assignments under each date they fall on, with that day's time; undated ones come last under ''. */
+export function byDay<T extends Scheduled>(items: T[]) {
+  const days = new Map<string, { item: T; time: string; at: number }[]>()
+  const put = (day: string, item: T, time: string, at: number) => days.set(day, [...days.get(day) ?? [], { item, time, at }])
+  for (const item of items) {
+    const blocks = blocksOf(item)
+    if (!blocks.length) put('', item, '', 0)
+    for (const b of blocks) daysOn(b).forEach((day, n, all) => {
+      const full = fullDays(b)
+      const time = full ? `${WORK_HOURS}${all.length > 1 ? ` · day ${n + 1} of ${all.length}` : ''}`
+        : [b.start_time && clock(b.start_time), b.duration_minutes && `(${span(b.duration_minutes)})`].filter(Boolean).join(' ')
+      put(day, item, time, full ? WORKDAY.start : b.start_time ? minutes(b.start_time) : 1440)
+    })
+  }
+  return [...days].sort(([a], [b]) => (a || '9999').localeCompare(b || '9999'))
+    .map(([day, list]) => ({ day, list: list.sort((a, b) => a.at - b.at) }))
+}

@@ -18,3 +18,10 @@ test('one assignment can have several blocks', async () => {
   assert.equal(lastDay(t), '2026-12-30')
   assert.equal(blocksOf({ scheduled_date: null }).length, 0)
 })
+
+test('list view groups assignments under each day they fall on', async () => {
+  const { byDay } = await import('../src/logic.ts')
+  const t = (id: string, scheduled_date: string | null, start_time: string | null, duration_minutes: number | null) => ({ id, scheduled_date, start_time, duration_minutes })
+  const got = byDay([t('none', null, null, null), t('late', '2027-01-04', '13:00', 60), t('two', '2027-01-01', null, 2880), t('early', '2027-01-04', '07:00', null)])
+  assert.deepEqual(got.map(g => [g.day, g.list.map(x => x.item.id)]), [['2027-01-01', ['two']], ['2027-01-04', ['early', 'two', 'late']], ['', ['none']]])
+})
