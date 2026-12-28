@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type Job, type Task } from './db'
-import { addDays, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today } from './logic'
+import { addDays, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
 import { DateField, DurationSelect, MemberSelect, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
@@ -71,9 +71,9 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     return () => cancelAnimationFrame(frame)
   }, [day])
   const list = items.filter(t => daysOn(t).includes(day))
-  const untimed = list.filter(t => !t.start_time || fullDays(t))
+  const untimed = list.filter(t => !t.start_time && !fullDays(t))
   const open = list.find(t => t.id === openId)
-  const label = (t: Task) => `${t.title} · ${jobName(t)}${fullDays(t) > 1 ? ` · day ${daysOn(t).indexOf(day) + 1} of ${fullDays(t)}` : fullDays(t) ? ' · full day' : ''}`
+  const label = (t: Task) => `${t.title} · ${jobName(t)}${fullDays(t) > 1 ? ` · day ${daysOn(t).indexOf(day) + 1} of ${fullDays(t)}` : ''}${fullDays(t) ? ` · ${WORK_HOURS}` : ''}`
   return <>
     <div className="daybar">
       <button aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>‹</button>

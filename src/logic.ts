@@ -20,6 +20,8 @@ export function clock(time: string) {
 
 export const DAY = 1440 // a duration this long or longer is counted in full days
 export const fullDays = (t: { duration_minutes?: number | null }) => (t.duration_minutes ?? 0) >= DAY ? t.duration_minutes! / DAY : 0
+export const WORKDAY = { start: 8 * 60, end: 17 * 60 }
+export const WORK_HOURS = '8 AM to 5 PM' // every full day runs these hours
 export const span = (m: number) => m >= DAY ? (m === DAY ? 'Full day' : `${m / DAY} days`)
   : [Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ')
 
@@ -42,7 +44,8 @@ export function dates(t: { scheduled_date: string | null; duration_minutes?: num
 export type Block<T> = { item: T; start: number; end: number; col: number; cols: number }
 /** Places timed items on a day grid, side by side where they overlap. Without a duration, one hour. */
 export function layout<T extends { start_time?: string | null; duration_minutes?: number | null }>(items: T[]): Block<T>[] {
-  const blocks = items.filter(t => t.start_time && !fullDays(t)).map(item => {
+  const blocks = items.filter(t => t.start_time || fullDays(t)).map(item => {
+    if (fullDays(item)) return { item, ...WORKDAY, col: 0, cols: 1 }
     const start = minutes(item.start_time!)
     // At least half an hour tall, so short items can still be read and tapped.
     return { item, start, end: Math.min(1440, start + Math.max(30, item.duration_minutes ?? 60)), col: 0, cols: 1 }

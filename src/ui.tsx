@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Task, type Job, type Member } from './db'
-import { clock, DAY, dates, daysOn, displayName, fullDays, span, today } from './logic'
+import { clock, DAY, dates, daysOn, displayName, fullDays, span, today, WORK_HOURS } from './logic'
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
@@ -79,7 +79,7 @@ export function DurationSelect({ value, onChange, disabled }: { value: number | 
   const options = value && !LENGTHS.includes(value) ? [...LENGTHS, value].sort((a, b) => a - b) : LENGTHS
   return <label className="field"><span>Duration</span><select value={value ?? ''} disabled={disabled} onChange={e => onChange(e.target.value ? Number(e.target.value) : null)}>
     <option value="">Not set</option>
-    {options.map(m => <option key={m} value={m}>{span(m)}</option>)}
+    {options.map(m => <option key={m} value={m}>{span(m)}{m >= DAY && `, ${WORK_HOURS}${m > DAY ? ' daily' : ''}`}</option>)}
   </select></label>
 }
 
@@ -175,7 +175,7 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
       <input type="checkbox" checked={!!t.done_at} aria-label={`Done: ${t.title}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
       <span className={t.done_at ? 'done' : ''}>{t.title}
         <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
-        {t.scheduled_date && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{dates(t)}{fullDays(t) ? ` (${span(t.duration_minutes!)})` : t.start_time && `, ${clock(t.start_time)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`}</small>}
+        {t.scheduled_date && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{dates(t)}{fullDays(t) ? `, ${WORK_HOURS} (${span(t.duration_minutes!)})` : t.start_time && `, ${clock(t.start_time)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`}</small>}
       </span>
       <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>
     </div>
