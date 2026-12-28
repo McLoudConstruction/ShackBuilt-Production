@@ -57,7 +57,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .grid-day{position:relative;height:864px}
 .hour{position:absolute;left:0;right:0;height:36px;border-top:1px solid var(--line)}.hour span{position:absolute;left:6px;top:-9px;background:#fff;font-size:12px;color:#636a72;padding-right:4px}
 .events{position:absolute;top:0;bottom:0;left:62px;right:4px}.events .slot{position:absolute}
-.slot{display:flex;gap:2px}.slot>.block{flex:1;min-width:0;width:0}
+.slot{display:flex}.slot>.block{flex:1;min-width:0;width:0}
+.slot>:not(:first-child){border-top-left-radius:0;border-bottom-left-radius:0}.slot>:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
 .legend{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;padding:0;margin:0 0 8px;font-size:13px}.legend li{display:flex;align-items:center;gap:6px}
 .legend i,.dot{display:inline-block;width:12px;height:12px;border-radius:3px}
 .block{background:var(--slate);color:#fff;border:0;border-radius:6px;padding:0 4px;font-size:12px;text-align:left;container-type:inline-size;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-start;line-height:1.3}
