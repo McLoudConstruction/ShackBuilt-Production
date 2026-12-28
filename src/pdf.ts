@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf'
 import type { Meeting, Snapshot, Task } from './db'
-import { addDays, fmt, week } from './logic'
+import { addDays, dates, fmt, week } from './logic'
 
 async function logo() {
   const img = new Image(); img.src = '/logo.png'; await img.decode()
@@ -18,7 +18,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
   const lines = (n: number) => { doc.setDrawColor(150); doc.setLineWidth(.6); for (let i = 0; i < n; i++) { room(22); y += 22; doc.line(L + 10, y, R, y) } }
   const box = (t: Task) => {
     room(t.note ? 44 : 18); y += 4
-    const who = [t.assignee && `Trade/PM: ${t.assignee}`, t.who && `Assigned: ${t.who}`, t.internal && `Internal: ${t.internal}`, t.scheduled_date && `Scheduled: ${fmt(t.scheduled_date)}`].filter(Boolean).join('; ')
+    const who = [t.assignee && `Trade/PM: ${t.assignee}`, t.who && `Assigned: ${t.who}`, t.internal && `Internal: ${t.internal}`, t.scheduled_date && `Scheduled: ${dates(t)}`].filter(Boolean).join('; ')
     text(t.title + (who ? `   (${who})` : ''), 10, 'normal', L + 24)
     doc.setDrawColor(40); doc.setLineWidth(.8); doc.rect(L + 8, y - 9, 9, 9)
     if (t.done_at) { doc.line(L + 10, y - 5, L + 12, y - 2); doc.line(L + 12, y - 2, L + 15, y - 7) }

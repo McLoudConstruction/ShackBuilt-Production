@@ -18,12 +18,31 @@ export function clock(time: string) {
   return `${h % 12 || 12}${m % 60 ? ':' + String(m % 60).padStart(2, '0') : ''} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-export const span = (m: number) => [Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ')
+export const DAY = 1440 // a duration this long or longer is counted in full days
+export const fullDays = (t: { duration_minutes?: number | null }) => (t.duration_minutes ?? 0) >= DAY ? t.duration_minutes! / DAY : 0
+export const span = (m: number) => m >= DAY ? (m === DAY ? 'Full day' : `${m / DAY} days`)
+  : [Math.floor(m / 60) && `${Math.floor(m / 60)} hr`, m % 60 && `${m % 60} min`].filter(Boolean).join(' ')
+
+/** The dates an item is on: its start date, then the following weekdays if it runs several days. */
+export function daysOn(t: { scheduled_date: string | null; duration_minutes?: number | null }) {
+  if (!t.scheduled_date) return []
+  const days = [t.scheduled_date]
+  for (let d = t.scheduled_date; days.length < fullDays(t);) {
+    d = addDays(d, 1)
+    if (new Date(d + 'T12:00:00Z').getUTCDay() % 6) days.push(d)
+  }
+  return days
+}
+/** "Dec 29", or "Dec 29 to Jan 4" when it runs several days. */
+export function dates(t: { scheduled_date: string | null; duration_minutes?: number | null }) {
+  const d = daysOn(t)
+  return d.length > 1 ? `${fmt(d[0])} to ${fmt(d[d.length - 1])}` : d.length ? fmt(d[0]) : ''
+}
 
 export type Block<T> = { item: T; start: number; end: number; col: number; cols: number }
 /** Places timed items on a day grid, side by side where they overlap. Without a duration, one hour. */
 export function layout<T extends { start_time?: string | null; duration_minutes?: number | null }>(items: T[]): Block<T>[] {
-  const blocks = items.filter(t => t.start_time).map(item => {
+  const blocks = items.filter(t => t.start_time && !fullDays(t)).map(item => {
     const start = minutes(item.start_time!)
     // At least half an hour tall, so short items can still be read and tapped.
     return { item, start, end: Math.min(1440, start + Math.max(30, item.duration_minutes ?? 60)), col: 0, cols: 1 }

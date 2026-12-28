@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type Job, type Task } from './db'
-import { addDays, byDate, clock, fmt, layout, today } from './logic'
+import { addDays, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today } from './logic'
 import { DateField, DurationSelect, MemberSelect, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
@@ -35,8 +35,8 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     </select></label>}
     <MemberSelect label="Assigned to" value={who} onChange={setWho} />
     <DateField label="Scheduled" value={date} onSave={setDate} />
-    <TimeField label="Start time" value={start} onSave={setStart} />
-    <DurationSelect value={length} onChange={setLength} />
+    <DurationSelect value={length} onChange={v => { setLength(v); if ((v ?? 0) >= DAY) setStart(null) }} />
+    {(length ?? 0) < DAY && <TimeField label="Start time" value={start} onSave={setStart} />}
     <button className="primary" disabled={busy}>Add {label}</button>
     <button type="button" onClick={close}>Cancel</button>
     {failed && <p role="alert" className="wide late">That didn't save. Check your connection and try again.</p>}
@@ -70,9 +70,10 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     setOpenId('')
     return () => cancelAnimationFrame(frame)
   }, [day])
-  const list = items.filter(t => t.scheduled_date === day)
+  const list = items.filter(t => daysOn(t).includes(day))
+  const untimed = list.filter(t => !t.start_time || fullDays(t))
   const open = list.find(t => t.id === openId)
-  const label = (t: Task) => `${t.title} · ${jobName(t)}`
+  const label = (t: Task) => `${t.title} · ${jobName(t)}${fullDays(t) > 1 ? ` · day ${daysOn(t).indexOf(day) + 1} of ${fullDays(t)}` : fullDays(t) ? ' · full day' : ''}`
   return <>
     <div className="daybar">
       <button aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>‹</button>
@@ -86,8 +87,8 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     </div>
     {open && <section><TaskRow key={open.id} t={open} jobName={jobName(open)} /><button className="link" onClick={() => setOpenId('')}>Hide</button></section>}
     <div className="calendar">
-      {list.some(t => !t.start_time) && <div className="allday"><small>Any time</small>
-        <div>{list.filter(t => !t.start_time).map(t => <button key={t.id} className={`block${t.done_at ? ' done' : ''}`} onClick={() => setOpenId(t.id)}>{label(t)}</button>)}</div>
+      {!!untimed.length && <div className="allday"><small>Any time</small>
+        <div>{untimed.map(t => <button key={t.id} className={`block${t.done_at ? ' done' : ''}`} onClick={() => setOpenId(t.id)}>{label(t)}</button>)}</div>
       </div>}
       <div className="scroller" ref={scroller}>
         <div className="grid-day">
