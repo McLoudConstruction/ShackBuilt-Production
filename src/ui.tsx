@@ -187,6 +187,7 @@ export function Add({ placeholder, onAdd }: { placeholder: string; onAdd: (v: st
 
 export function TaskRow({ t, plan, jobName, summary }: { t: Task; plan?: boolean; jobName?: string; summary?: boolean }) {
   const [open, setOpen] = useState(false)
+  const [more, setMore] = useState(false)
   const { members, admin } = useContext(Team)
   const locked = t.kind === 'todo' && !admin
   const set = (patch: Partial<Task>) => run(db.from('tasks').update(patch).eq('id', t.id))
@@ -214,8 +215,12 @@ export function TaskRow({ t, plan, jobName, summary }: { t: Task; plan?: boolean
       {!summary && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}
     </div>
     {summary && <div className="facts">
-      {facts.map(([label, value]) => value && <p key={label}><strong>{label}:</strong> <span className={label === 'When' && late ? 'late' : ''}>{value}</span></p>)}
-      {admin && <button onClick={() => setOpen(!open)}>{open ? 'Done editing' : 'Edit Assignment'}</button>}
+      {!more && <p className="muted">{jobName}{when(t) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</span>}</p>}
+      {more && facts.map(([label, value]) => value && <p key={label}><strong>{label}:</strong> <span className={label === 'When' && late ? 'late' : ''}>{value}</span></p>)}
+      <div className="actions">
+        <button className="small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Less ▴' : 'More ▾'}</button>
+        {admin && <button className="small" onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit'}</button>}
+      </div>
     </div>}
     {plan && !open && !t.done_at && !locked && <div className="plan">{scheduling}</div>}
     {open && <div className="grid">
