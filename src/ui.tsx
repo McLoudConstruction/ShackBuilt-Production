@@ -85,9 +85,15 @@ export function DurationSelect({ value, onChange, disabled }: { value: number | 
 
 export function MemberPicker({ label, value, onChange, disabled }: { label: string; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
   const { members } = useContext(Team)
+  const [adding, setAdding] = useState(false)
+  const others = members.filter(m => !value.includes(m.email))
+  // Only the people on it show; Add opens everyone else.
   return <fieldset className="attendees wide" disabled={disabled}><legend>{label}</legend>
-    {members.map(m => <label key={m.email}><input type="checkbox" checked={value.includes(m.email)}
-      onChange={e => onChange(e.target.checked ? [...value, m.email] : value.filter(v => v !== m.email))} />{displayName(m)}</label>)}
+    {members.filter(m => value.includes(m.email)).map(m => <label key={m.email}><input type="checkbox" checked
+      onChange={() => onChange(value.filter(v => v !== m.email))} />{displayName(m)}</label>)}
+    {!disabled && !!others.length && <button type="button" aria-expanded={adding} onClick={() => setAdding(!adding)}>{adding ? 'Cancel' : '+ Add'}</button>}
+    {adding && !disabled && !!others.length && <div className="choices">{others.map(m => <button type="button" key={m.email}
+      onClick={() => { setAdding(false); onChange([...value, m.email]) }}>{displayName(m)}</button>)}</div>}
   </fieldset>
 }
 
