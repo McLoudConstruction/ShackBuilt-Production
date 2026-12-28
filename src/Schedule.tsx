@@ -81,7 +81,7 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   // Each line shrinks until its longest unbreakable piece fits the box (see .block in style.css).
   const fit = (chars: number) => ({ '--chars': chars }) as React.CSSProperties
   const longest = (text: string) => fit(Math.max(...text.split(/[\s-]+/).map(w => w.length)))
-  // No start time: a one-line bar above the hours, like an all-day calendar event.
+  // No start time: a one-line bar above the hours. It's on that day, without claiming the whole day.
   const bars = (t: Task) => {
     const people = peopleOn(members, t), text = `${jobName(t)}: ${t.title}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
     return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`bar${t.done_at ? ' done' : ''}`}
@@ -114,7 +114,7 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     </div>
     {open && <section><TaskRow key={open.id} t={open} jobName={jobName(open)} /><button className="link" onClick={() => setOpenId('')}>Hide</button></section>}
     <div className="calendar">
-      {!!untimed.length && <div className="allday"><small>All day</small>
+      {!!untimed.length && <div className="allday"><small />
         <div>{untimed.map(t => <div className="slot" key={t.key}>{bars(t)}</div>)}</div>
       </div>}
       <div className="scroller" ref={scroller}>
