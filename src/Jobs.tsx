@@ -127,11 +127,6 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
     <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{JOB_TABS[t]}</button>)}</nav>
     {tab === 'details' && <>
       <JobDetails job={job} set={set} />
-      {(!job.jobtread_id || job.jobtread_closed) && <button className="delete" onClick={async () => {
-        if (!confirm(`Delete ${job.name || 'this job'} with its tasks and photos? This can't be undone.`)) return
-        const paths = photos.map(p => p.path)
-        if (await run(db.from('jobs').delete().eq('id', job.id))) { if (paths.length) await db.storage.from('job-photos').remove(paths); back() }
-      }}>Delete job</button>}
     </>}
     {tab === 'assignments' && <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>}

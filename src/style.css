@@ -71,7 +71,6 @@ html:has(dialog[open]){overflow:hidden}
 .summary p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .jobname{margin:4px 0 10px}.jobname h2,.jobname p{margin:0}
 .subnav{flex-wrap:nowrap;gap:0;border-bottom:1px solid var(--line)}.subnav button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 2px;font-size:14px;white-space:nowrap}.subnav button[aria-current]{border-bottom-color:var(--slate);font-weight:700}
-button.delete{display:block;width:100%;background:var(--rust);border-color:var(--rust);color:#fff;padding:12px}
 .add-contact{justify-self:start;align-self:end;padding:6px 0}
 .signedin{margin:4px 0 0;padding:10px 14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .field>.timebutton{height:42px;text-align:left;border-color:var(--line);color:var(--ink);padding:8px}.field>.timebutton:disabled{opacity:.5}
