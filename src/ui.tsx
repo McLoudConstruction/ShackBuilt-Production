@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
-import { addDays, clock, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
+import { addDays, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
@@ -83,12 +83,12 @@ export function DurationSelect({ value, onChange, disabled }: { value: number | 
   </select></label>
 }
 
-export function MemberSelect({ label, value, onChange, disabled }: { label: string; value: string | null; onChange: (v: string | null) => void; disabled?: boolean }) {
+export function MemberPicker({ label, value, onChange, disabled }: { label: string; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
   const { members } = useContext(Team)
-  return <label className="field"><span>{label}</span><select value={value ?? ''} disabled={disabled} onChange={e => onChange(e.target.value || null)}>
-    <option value="">Unassigned</option>
-    {members.map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}
-  </select></label>
+  return <fieldset className="attendees wide" disabled={disabled}><legend>{label}</legend>
+    {members.map(m => <label key={m.email}><input type="checkbox" checked={value.includes(m.email)}
+      onChange={e => onChange(e.target.checked ? [...value, m.email] : value.filter(v => v !== m.email))} />{displayName(m)}</label>)}
+  </fieldset>
 }
 
 /** More days on the same assignment, each with its own length and start time. */
@@ -184,11 +184,11 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
   const { members, admin } = useContext(Team)
   const locked = t.kind === 'todo' && !admin
   const set = (patch: Partial<Task>) => run(db.from('tasks').update(patch).eq('id', t.id))
-  const member = members.find(m => m.email === t.assigned_to)
-  const who = [t.assignee, member && displayName(member), t.internal].filter(Boolean).join(' / ')
+  const people = peopleOn(members, t).map(displayName).join(' & ')
+  const who = [t.assignee, people, t.internal].filter(Boolean).join(' / ')
   const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
   const scheduling = <>
-    <MemberSelect label="Assigned to" value={t.assigned_to} disabled={locked} onChange={assigned_to => set({ assigned_to })} />
+    <MemberPicker label="Assigned to" value={assignees(t)} disabled={locked} onChange={v => set(assignment(v))} />
     <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => set({ scheduled_date })} />
     <DurationSelect value={t.duration_minutes} disabled={locked} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null } : { duration_minutes })} />
     {!fullDays(t) && <TimeField label="Start time" value={t.start_time} disabled={locked} onSave={start_time => set({ start_time })} />}

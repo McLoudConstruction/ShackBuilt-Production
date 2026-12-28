@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Task } from './db'
-import { addDays, blocksOf, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
-import { DateField, DurationSelect, ExtraDays, MemberSelect, TaskRow, Team, TimeField } from './ui'
+import { addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
+import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
 export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check'; on?: string | null; onClose?: () => void }) {
@@ -10,7 +10,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
   const close = () => { setOpen(false); onClose?.() }
   const [title, setTitle] = useState('')
   const [job, setJob] = useState(jobId ?? '')
-  const [who, setWho] = useState<string | null>(null)
+  const [who, setWho] = useState<string[]>([])
   const [date, setDate] = useState<string | null>(on)
   const [start, setStart] = useState<string | null>(null)
   const [length, setLength] = useState<number | null>(null)
@@ -23,10 +23,10 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     e.preventDefault()
     if (!title.trim() || !job || busy) return
     setBusy(true)
-    const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who, scheduled_date: date, start_time: start, duration_minutes: length, ...(extra.length ? { extra_blocks: extra } : {}) }))
+    const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who[0] ?? null, ...(who.length > 1 ? assignment(who) : {}), scheduled_date: date, start_time: start, duration_minutes: length, ...(extra.length ? { extra_blocks: extra } : {}) }))
     setBusy(false)
     setFailed(!ok)
-    if (ok) { setTitle(''); setStart(null); setLength(null); setExtra([]); close() }
+    if (ok) { setTitle(''); setWho([]); setStart(null); setLength(null); setExtra([]); close() }
   }}>
     <label className="field wide"><span>{label}</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
     {!jobId && <label className="field"><span>Job</span><select value={job} onChange={e => setJob(e.target.value)} required>
@@ -34,7 +34,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
       {kind === 'check' && <option value="general">General (no job)</option>}
       {jobs.filter(j => j.status !== 'complete').map(j => <option key={j.id} value={j.id}>{j.name || 'Untitled job'}</option>)}
     </select></label>}
-    <MemberSelect label="Assigned to" value={who} onChange={setWho} />
+    <MemberPicker label="Assigned to" value={who} onChange={setWho} />
     <DateField label="Scheduled" value={date} onSave={setDate} />
     <DurationSelect value={length} onChange={v => { setLength(v); if ((v ?? 0) >= DAY) setStart(null) }} />
     {(length ?? 0) < DAY && <TimeField label="Start time" value={start} onSave={setStart} />}
@@ -59,6 +59,8 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   const [openId, setOpenId] = useState('')
   const [now, setNow] = useState(() => new Date())
   const scroller = useRef<HTMLDivElement>(null)
+  const { members } = useContext(Team)
+  const busy = members.filter(m => items.some(t => isOn(t, m.email)))
   const minute = now.getHours() * 60 + now.getMinutes()
   const isToday = day === today()
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t) }, [])
@@ -77,7 +79,16 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   const untimed = list.filter(t => !t.start_time && !fullDays(t))
   const open = items.find(t => t.id === openId) // the saved item, not one day's copy of it
   const label = (t: Task) => `${t.title} · ${jobName(t)}${fullDays(t) > 1 ? ` · day ${daysOn(t).indexOf(day) + 1} of ${fullDays(t)}` : ''}${fullDays(t) ? ` · ${WORK_HOURS}` : ''}`
+  // One box per person, side by side; a single plain one when nobody is assigned.
+  const boxes = (t: Task) => {
+    const people = peopleOn(members, t)
+    return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`block${t.done_at ? ' done' : ''}`}
+      style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}>
+      {m && <strong>{displayName(m)}</strong>}<span>{label(t)}</span>
+    </button>)
+  }
   return <>
+    {!!busy.length && <ul className="legend">{busy.map(m => <li key={m.email}><i style={{ background: colorOf(members, m.email) }} />{displayName(m)}</li>)}</ul>}
     <div className="daybar">
       <button aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>‹</button>
       <strong>{new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
@@ -91,14 +102,14 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     {open && <section><TaskRow key={open.id} t={open} jobName={jobName(open)} /><button className="link" onClick={() => setOpenId('')}>Hide</button></section>}
     <div className="calendar">
       {!!untimed.length && <div className="allday"><small>Any time</small>
-        <div>{untimed.map(t => <button key={t.key} className={`block${t.done_at ? ' done' : ''}`} onClick={() => setOpenId(t.id)}>{label(t)}</button>)}</div>
+        <div>{untimed.map(t => <div className="slot" key={t.key}>{boxes(t)}</div>)}</div>
       </div>}
       <div className="scroller" ref={scroller}>
         <div className="grid-day">
           {Array.from({ length: 24 }, (_, h) => <div key={h} className="hour" style={{ top: h * HOUR }}><span>{h ? clock(`${String(h).padStart(2, '0')}:00`) : ''}</span></div>)}
           <div className="events">
-            {layout(list).map(b => <button key={b.item.key} className={`block${b.item.done_at ? ' done' : ''}`} onClick={() => setOpenId(b.item.id)}
-              style={{ top: b.start / 60 * HOUR, height: (b.end - b.start) / 60 * HOUR - 2, left: `${b.col / b.cols * 100}%`, width: `calc(${100 / b.cols}% - 2px)` }}>{label(b.item)}</button>)}
+            {layout(list).map(b => <div key={b.item.key} className="slot"
+              style={{ top: b.start / 60 * HOUR, height: (b.end - b.start) / 60 * HOUR - 2, left: `${b.col / b.cols * 100}%`, width: `calc(${100 / b.cols}% - 2px)` }}>{boxes(b.item)}</div>)}
           </div>
           {isToday && <div className="now" style={{ top: minute / 60 * HOUR }} />}
         </div>
@@ -124,7 +135,7 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
   const [showDone, setShowDone] = useState(false)
   const [adding, setAdding] = useState(false)
   const jobName = (t: Task) => data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'
-  const mine = data.tasks.filter(t => t.kind === 'todo' && (!who || t.assigned_to === who)).sort(byDate)
+  const mine = data.tasks.filter(t => t.kind === 'todo' && (!who || isOn(t, who))).sort(byDate)
   return <>
     <div className="tabs">
       {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}

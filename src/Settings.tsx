@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { db, run, type Member } from './db'
+import { COLORS, colorOf } from './logic'
 import { signOut } from './push'
 import { PushSettings } from './PushSettings'
 import { Field } from './ui'
@@ -43,6 +44,8 @@ export function Settings({ members, email }: { members: Member[]; email: string 
         <Field label="Name" value={m.name} onSave={name => run(db.from('members').update({ name }).eq('email', m.email))} />
         <label className="field"><span>Role</span><select value={m.role} disabled={m.email === email} onChange={e => run(db.from('members').update({ role: e.target.value }).eq('email', m.email))}>
           <option value="member">Member</option><option value="admin">Admin</option></select></label>
+        <label className="field"><span>Calendar color <i className="dot" style={{ background: colorOf(members, m.email) }} /></span><select value={m.color ?? ''} onChange={e => run(db.from('members').update({ color: e.target.value }).eq('email', m.email))}>
+          <option value="">Automatic</option>{Object.entries(COLORS).map(([name, hex]) => <option key={hex} value={hex}>{name}</option>)}</select></label>
         {m.email !== email && <button className="danger" onClick={() => confirm(`Remove ${m.email} from the team?`) && run(db.from('members').delete().eq('email', m.email))}>Remove</button>}
       </div>)}
       <h3>Add a person</h3>

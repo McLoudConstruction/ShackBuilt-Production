@@ -1,11 +1,27 @@
 import type { Data, Job, Member, Meeting, Snapshot, Task } from './db'
 
 export const displayName = (m: Member) => m.name || m.email.split('@')[0]
+type Assignable = { assigned_to: string | null; also_assigned?: string[] }
+export const assignees = (t: Assignable) => [...new Set([t.assigned_to, ...t.also_assigned ?? []].filter((e): e is string => !!e))]
+export const isOn = (t: Assignable, email: string) => assignees(t).includes(email)
+/** Team members on an item, skipping anyone since removed. */
+export const peopleOn = (members: Member[], t: Assignable) => assignees(t).flatMap(e => members.filter(m => m.email === e))
+/** The first is the main assignee; the database keeps the rest separately. */
+export const assignment = (emails: string[]) => ({ assigned_to: emails[0] ?? null, also_assigned: emails.slice(1) })
+
+// Dark enough for white text, and none of them the red of the current-time line.
+export const COLORS = { Blue: '#1d5fa8', Green: '#2f7d32', Orange: '#b45309', Purple: '#6d3fb5', Pink: '#b0306a', Teal: '#0f766e', Brown: '#795548', Navy: '#283593' }
+/** The color an admin picked, or else one by the person's place on the team list. */
+export function colorOf(members: Member[], email: string) {
+  const all = Object.values(COLORS), i = members.findIndex(m => m.email === email)
+  return members[i]?.color || all[Math.max(0, i) % all.length]
+}
+
 /** Adds the assignee's name, so closed meetings and printouts keep it even if the team changes. */
 export function named(members: Member[]) {
   return (t: Task): Task => {
-    const m = members.find(x => x.email === t.assigned_to)
-    return m ? { ...t, who: displayName(m) } : t
+    const who = peopleOn(members, t).map(displayName).join(' & ')
+    return who ? { ...t, who } : t
   }
 }
 type When = { scheduled_date: string | null; start_time?: string | null }

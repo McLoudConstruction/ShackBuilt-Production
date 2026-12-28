@@ -1,5 +1,5 @@
 import { db, run, type Data } from './db'
-import { byDate, fmt, kickingOff, today } from './logic'
+import { byDate, fmt, isOn, kickingOff, today } from './logic'
 import { AddTodo } from './Schedule'
 import { TaskRow } from './ui'
 
@@ -7,7 +7,7 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { da
   const openCount = data.tasks.filter(t => t.kind !== 'todo' && !t.done_at).length
   const active = data.jobs.filter(j => j.status === 'active')
   const soon = kickingOff(data)
-  const mine = data.tasks.filter(t => t.assigned_to === email && !t.done_at).sort(byDate)
+  const mine = data.tasks.filter(t => isOn(t, email) && !t.done_at).sort(byDate)
   const unread = data.notifications.filter(n => !n.read_at).reverse()
   const read = (ids: string[]) => run(db.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids))
   return <>
