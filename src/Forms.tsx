@@ -1,10 +1,10 @@
 import { useCallback, useContext, useEffect, useState } from 'react'
 import { db, run, type Job, type JobForm } from './db'
-import { FORMS, type FormKind } from './forms'
+import { FORMS, formDef, type FormKind } from './forms'
 import { formPdf } from './formPdf'
 import { fmt, today } from './logic'
 import { SignaturePad } from './Signature'
-import { DateField, Me } from './ui'
+import { DateField, Field, Me } from './ui'
 
 /** Loaded per job, not with everything else: signatures are images. */
 function useForms(jobId: string) {
@@ -24,15 +24,23 @@ function useForms(jobId: string) {
   return forms
 }
 
-const signedCount = (f: JobForm) => FORMS[f.kind].signers.filter(([slot]) => f.signatures[slot]).length
+const signedCount = (f: JobForm) => formDef(f.kind).signers.filter(([slot]) => f.signatures[slot]).length
 
 function Form({ job, form, back }: { job: Job; form: JobForm; back: () => void }) {
   const me = useContext(Me)
-  const def = FORMS[form.kind]
+  const def = formDef(form.kind)
   const [signing, setSigning] = useState<[string, string] | null>(null)
   const [msg, setMsg] = useState('')
+  const [noting, setNoting] = useState<string[]>([])
   const locked = signedCount(form) > 0
-  const open = def.items.filter(([id]) => !form.checks[id]).length
+  const open = def.sections.flatMap(s => s.items).filter(([id]) => !form.checks[id]).length
+  const answer = (id: string, label: string, type?: 'date', area?: boolean) => {
+    const value = form.answers[id] ?? ''
+    const save = (next: string) => run(db.rpc('set_form_answer', { form: form.id, field: id, answer: next }))
+    return type === 'date'
+      ? <DateField key={id} label={label} value={value || null} disabled={locked} onSave={v => save(v ?? '')} />
+      : <Field key={id} label={label} value={value} area={area} disabled={locked} onSave={save} />
+  }
   const sign = (slot: string, signature: object | null) => run(db.rpc('set_form_signature', { form: form.id, slot, signature }))
   return <>
     <button className="link" onClick={back}>← All forms</button>
@@ -40,15 +48,25 @@ function Form({ job, form, back }: { job: Job; form: JobForm; back: () => void }
       <h3>{def.title}</h3>
       <div className="summary">
         <p><strong>Project name:</strong> {job.name || 'Untitled job'}</p>
-        <p><strong>Name:</strong> {form.filled_by_name}</p>
+        <p><strong>{def.nameLabel}:</strong> {form.filled_by_name}</p>
       </div>
-      <DateField label="Date" value={form.form_date} disabled={locked} onSave={form_date => run(db.from('job_forms').update({ form_date: form_date ?? today() }).eq('id', form.id))} />
-      <p className="muted">{def.purpose}</p>
-      <div className="formitems">{def.items.map(([id, label]) => <label key={id}>
-        <input type="checkbox" checked={!!form.checks[id]} disabled={locked} onChange={e => run(db.rpc('set_form_check', { form: form.id, item: id, checked: e.target.checked }))} />
-        <span>{label}</span></label>)}</div>
+      <DateField label={def.dateLabel} value={form.form_date} disabled={locked} onSave={form_date => run(db.from('job_forms').update({ form_date: form_date ?? today() }).eq('id', form.id))} />
+      {def.fields?.map(([id, label, type]) => answer(id, label, type))}
+      {def.purpose && <p className="muted">{def.purpose}</p>}
+      {def.sections.map((section, i) => <div key={i}>
+        {section.title && <h3>{section.title}</h3>}
+        <div className="formitems">{section.items.map(([id, label, extra]) => <div key={id}>
+          <label><input type="checkbox" checked={!!form.checks[id]} disabled={locked} onChange={e => run(db.rpc('set_form_check', { form: form.id, item: id, checked: e.target.checked }))} />
+            <span>{label}{extra?.note && <em>{extra.note}</em>}</span></label>
+          {extra?.bullets && <ul>{extra.bullets.map(b => <li key={b}>{b}</li>)}</ul>}
+          {extra?.fields && <div className="writein">{extra.fields.map(([field, name, type]) => answer(field, name, type))}</div>}
+          {form.answers[`note_${id}`] || noting.includes(id) ? <div className="writein">{answer(`note_${id}`, 'Note', undefined, true)}</div>
+            : !locked && <button type="button" className="link addnote" aria-label={`Add note: ${label}`} onClick={() => setNoting([...noting, id])}>+ Add note</button>}
+        </div>)}</div>
+      </div>)}
+      {def.notesLabel && answer('notes', def.notesLabel, undefined, true)}
       {locked && <p className="muted">Signed forms are locked. Remove the signatures to make a change.</p>}
-      <p className="muted">{def.note}</p>
+      {def.note && <p className="muted">{def.note}</p>}
       {def.signers.map(([slot, role]) => {
         const s = form.signatures[slot]
         return <div key={slot} className="signline"><strong>{role}</strong>
@@ -81,7 +99,9 @@ export function Forms({ job }: { job: Job }) {
   async function start(kind: FormKind) {
     setBusy(true)
     const id = crypto.randomUUID()
-    if (await run(db.from('job_forms').insert({ id, job_id: job.id, kind, form_date: today(), filled_by_name: me.name }))) setOpenId(id)
+    // Dates already on the job start the form off; they stay editable.
+    const answers = formDef(kind).fields ? { start: job.kickoff_date ?? '', end: job.target_date ?? '' } : {}
+    if (await run(db.from('job_forms').insert({ id, job_id: job.id, kind, form_date: today(), filled_by_name: me.name, answers }))) setOpenId(id)
     setBusy(false)
   }
   return <section><h3>Forms</h3>

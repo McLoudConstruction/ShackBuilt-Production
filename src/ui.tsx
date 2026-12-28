@@ -191,8 +191,8 @@ function Dictate({ label, onText }: { label: string; onText: (text: string) => v
 }
 
 /** Input that saves when you pause or leave it, and takes teammates' changes only while you're not typing. */
-export function Field({ label, value, onSave, area, type = 'text', placeholder, list }: {
-  label: string; value: string; onSave: (v: string) => void; area?: boolean; type?: string; placeholder?: string; list?: string
+export function Field({ label, value, onSave, area, type = 'text', placeholder, list, disabled }: {
+  label: string; value: string; onSave: (v: string) => void; area?: boolean; type?: string; placeholder?: string; list?: string; disabled?: boolean
 }) {
   const [v, setV] = useState(value)
   const focused = useRef(false), timer = useRef(0), pending = useRef<string | null>(null), save = useRef(onSave)
@@ -208,12 +208,12 @@ export function Field({ label, value, onSave, area, type = 'text', placeholder, 
     clearTimeout(timer.current); timer.current = window.setTimeout(flush, 700)
   }
   const props = {
-    value: v, placeholder, 'aria-label': label,
+    value: v, placeholder, disabled, 'aria-label': label,
     onFocus: () => { focused.current = true },
     onBlur: () => { focused.current = false; flush() },
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(e.target.value),
   }
-  return <label className={area ? 'field wide' : 'field'}><span>{label}</span>{area ? <><textarea rows={2} {...props} /><Dictate label={label} onText={text => change([latest.current.trimEnd(), text].filter(Boolean).join(' '))} /></> : <input type={type} list={list} {...props} />}</label>
+  return <label className={area ? 'field wide' : 'field'}><span>{label}</span>{area ? <><textarea rows={2} {...props} />{!disabled && <Dictate label={label} onText={text => change([latest.current.trimEnd(), text].filter(Boolean).join(' '))} />}</> : <input type={type} list={list} {...props} />}</label>
 }
 
 export function Add({ placeholder, onAdd }: { placeholder: string; onAdd: (v: string) => Promise<boolean> }) {
