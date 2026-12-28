@@ -185,7 +185,7 @@ export function Add({ placeholder, onAdd }: { placeholder: string; onAdd: (v: st
   </form>
 }
 
-export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName?: string }) {
+export function TaskRow({ t, plan, jobName, summary }: { t: Task; plan?: boolean; jobName?: string; summary?: boolean }) {
   const [open, setOpen] = useState(false)
   const { members, admin } = useContext(Team)
   const locked = t.kind === 'todo' && !admin
@@ -200,15 +200,23 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
     {!fullDays(t) && <TimeField label="Start time" value={t.start_time} disabled={locked} onSave={start_time => set({ start_time })} />}
     {t.kind === 'todo' && t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} disabled={locked} onChange={extra_blocks => set({ extra_blocks })} />}
   </>
+  // A summary reads as plain text; only admins can open the editor from it.
+  const facts = [['Job', jobName], ['When', when(t) && `${late ? 'Overdue: ' : ''}${when(t)}`], ['Assigned to', people || shown(members, t.internal)], ['Trade or PM', t.assignee], ['Notes', t.note]]
   return <div className="task">
     <div className="line">
       <input type="checkbox" checked={!!t.done_at} aria-label={`Done: ${t.title}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
       <span className={t.done_at ? 'done' : ''}>{t.title}
-        <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
-        {when(t) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</small>}
+        {!summary && <>
+          <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
+          {when(t) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</small>}
+        </>}
       </span>
-      <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>
+      {!summary && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}
     </div>
+    {summary && <div className="facts">
+      {facts.map(([label, value]) => value && <p key={label}><strong>{label}:</strong> <span className={label === 'When' && late ? 'late' : ''}>{value}</span></p>)}
+      {admin && <button onClick={() => setOpen(!open)}>{open ? 'Done editing' : 'Edit Assignment'}</button>}
+    </div>}
     {plan && !open && !t.done_at && !locked && <div className="plan">{scheduling}</div>}
     {open && <div className="grid">
       {!locked && <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />}

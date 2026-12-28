@@ -24,7 +24,7 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { da
     </section>}
     <section><h2>My work</h2>
       {!mine.length && <p className="muted">Nothing assigned to you.</p>}
-      {mine.map(t => <TaskRow key={t.id} t={t} jobName={data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'} />)}
+      {mine.map(t => <TaskRow key={t.id} t={t} summary jobName={data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'} />)}
       <button className="link" onClick={openTasks}>All tasks ({openCount} open) ›</button>
     </section>
     <section><h2>Active projects <small>{active.length}</small></h2>
