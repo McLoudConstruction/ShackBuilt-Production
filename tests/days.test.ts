@@ -25,3 +25,10 @@ test('list view groups assignments under each day they fall on', async () => {
   const got = byDay([t('none', null, null, null), t('late', '2027-01-04', '13:00', 60), t('two', '2027-01-01', null, 2880), t('early', '2027-01-04', '07:00', null)])
   assert.deepEqual(got.map(g => [g.day, g.list.map(x => x.item.id)]), [['2027-01-01', ['two']], ['2027-01-04', ['early', 'two', 'late']], ['', ['none']]])
 })
+
+test('added days must come after the first date', async () => {
+  const { after } = await import('../src/logic.ts')
+  const blocks = ['2027-01-03', '2027-01-04', '2027-01-05', null].map(date => ({ date }))
+  assert.deepEqual(after(blocks, '2027-01-04'), [{ date: '2027-01-05' }])
+  assert.deepEqual(after(blocks, null), [])
+})

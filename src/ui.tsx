@@ -1,12 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
-import { addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
+import { after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
-function Calendar({ label, value, onDone, onClose }: { label: string; value: string; onDone: (v: string | null) => void; onClose: () => void }) {
+/** One day by default. With `many`, taps toggle days and Done returns them all. */
+function Calendar({ label, value, onDone, onClose, many }: { label: string; value: string; onDone: (v: string | null) => void; onClose: () => void; many?: { chosen: string[]; after: string; done: (days: string[]) => void } }) {
+  const [chosen, setChosen] = useState(many?.chosen ?? [])
   const dialog = useRef<HTMLDialogElement>(null)
-  const [month, setMonth] = useState((value || today()).slice(0, 7))
+  const [month, setMonth] = useState((value || many?.chosen[0] || many?.after || today()).slice(0, 7))
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
   const first = new Date(month + '-01T12:00:00Z')
   const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
@@ -24,13 +26,14 @@ function Calendar({ label, value, onDone, onClose }: { label: string; value: str
       {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <small key={i}>{d}</small>)}
       {Array.from({ length: count }, (_, i) => {
         const day = `${month}-${String(i + 1).padStart(2, '0')}`
-        return <button type="button" key={day} aria-label={full(day)} aria-pressed={day === value} aria-current={day === today() ? 'date' : undefined}
-          style={i ? undefined : { gridColumnStart: first.getUTCDay() + 1 }} onClick={() => onDone(day)}>{i + 1}</button>
+        return <button type="button" key={day} aria-label={full(day)} aria-pressed={many ? chosen.includes(day) : day === value} disabled={!!many && day <= many.after} aria-current={day === today() ? 'date' : undefined}
+          style={i ? undefined : { gridColumnStart: first.getUTCDay() + 1 }} onClick={() => many ? setChosen(chosen.includes(day) ? chosen.filter(d => d !== day) : [...chosen, day]) : onDone(day)}>{i + 1}</button>
       })}
     </div>
     <div className="buttons">
-      <button type="button" onClick={() => onDone(null)}>Clear</button>
+      <button type="button" onClick={() => many ? setChosen([]) : onDone(null)}>Clear</button>
       <button type="button" onClick={onClose}>Cancel</button>
+      {many && <button type="button" className="primary" onClick={() => many.done([...chosen].sort())}>Done</button>}
     </div>
   </dialog>
 }
@@ -128,26 +131,28 @@ export function MemberPicker({ label, value, onChange, disabled }: { label: stri
   </fieldset>
 }
 
-/** More days on the same assignment, each with its own length and start time. */
-export function ExtraDays({ blocks, first, onChange, disabled }: { blocks: ExtraBlock[]; first: string | null; onChange: (v: ExtraBlock[]) => void; disabled?: boolean }) {
+/** More days on the same assignment: picked together on one calendar, then each can have its own length and time. */
+export function ExtraDays({ blocks, first, minutes, start, onChange, disabled }: { blocks: ExtraBlock[]; first: string | null; minutes?: number | null; start?: string | null; onChange: (v: ExtraBlock[]) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false)
   const set = (i: number, patch: Partial<ExtraBlock>) => onChange(blocks.map((b, n) => n === i ? { ...b, ...patch } : b))
-  const add = () => {
-    // Suggests the weekday after the latest one.
-    const lengths = [{ scheduled_date: first }, ...blocks.map(b => ({ scheduled_date: b.date, duration_minutes: b.minutes }))].flatMap(daysOn).sort()
-    let date = addDays(lengths.pop() ?? today(), 1)
-    while (!(new Date(date + 'T12:00:00Z').getUTCDay() % 6)) date = addDays(date, 1)
-    onChange([...blocks, { date, start: null, minutes: null }])
+  // The first day, or the last one it runs to.
+  const through = daysOn({ scheduled_date: first, duration_minutes: minutes }).pop() ?? today()
+  const pick = (days: string[]) => {
+    setOpen(false)
+    // New days start with the first day's length and time.
+    const like = (minutes ?? 0) > DAY ? { minutes: DAY, start: null } : { minutes: minutes ?? null, start: start ?? null }
+    onChange(days.map(date => blocks.find(b => b.date === date) ?? { date, ...like }))
   }
   return <>
-    {blocks.map((b, i) => <fieldset key={i} className="extraday wide"><legend>Also on</legend>
+    {blocks.map((b, i) => <fieldset key={b.date ?? i} className="extraday wide"><legend>Also on {b.date && new Date(b.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</legend>
       <div className="grid">
-        <DateField label="Date" value={b.date} disabled={disabled} onSave={date => set(i, { date })} />
         <DurationSelect value={b.minutes} disabled={disabled} onChange={minutes => set(i, (minutes ?? 0) >= DAY ? { minutes, start: null } : { minutes })} />
         {(b.minutes ?? 0) < DAY && <TimeField label="Start time" value={b.start} disabled={disabled} onSave={start => set(i, { start })} />}
       </div>
       {!disabled && <button type="button" className="danger" onClick={() => onChange(blocks.filter((_, n) => n !== i))}>Remove this day</button>}
     </fieldset>)}
-    {!disabled && <button type="button" className="add-contact wide" onClick={add}>+ Add another day</button>}
+    {!disabled && <button type="button" className="moredays wide" aria-haspopup="dialog" onClick={() => setOpen(true)}>{blocks.length ? 'Change added days' : '+ Add more days'}</button>}
+    {open && <Calendar label="Also on" value="" onDone={() => {}} onClose={() => setOpen(false)} many={{ chosen: blocks.flatMap(b => b.date && b.date > through ? [b.date] : []), after: through, done: pick }} />}
   </>
 }
 
@@ -227,10 +232,14 @@ export function TaskRow({ t, plan, jobName, summary, time }: { t: Task; plan?: b
   const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
   const scheduling = <>
     <MemberPicker label="Assigned to" value={assignees(t)} disabled={locked} onChange={v => set(assignment(v))} />
-    <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => set({ scheduled_date })} />
+    <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => {
+      const extra = t.extra_blocks ?? [], kept = after(extra, scheduled_date), lost = extra.length - kept.length
+      if (lost && !confirm(`This removes ${lost} added day${lost > 1 ? 's' : ''} that would no longer come after the scheduled date.`)) return
+      set(lost ? { scheduled_date, extra_blocks: kept } : { scheduled_date })
+    }} />
     <DurationSelect value={t.duration_minutes} disabled={locked} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null } : { duration_minutes })} />
     {!fullDays(t) && <TimeField label="Start time" value={t.start_time} disabled={locked} onSave={start_time => set({ start_time })} />}
-    {t.kind === 'todo' && t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} disabled={locked} onChange={extra_blocks => set({ extra_blocks })} />}
+    {t.kind === 'todo' && t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} minutes={t.duration_minutes} start={t.start_time} disabled={locked} onChange={extra_blocks => set({ extra_blocks })} />}
   </>
   // A summary reads as plain text; only admins can open the editor from it.
   const facts = [['Job', jobName], ['When', when(t) && `${late ? 'Overdue: ' : ''}${when(t)}`], ['Assigned to', people || shown(members, t.internal)], ['Trade or PM', t.assignee], ['Notes', t.note]]

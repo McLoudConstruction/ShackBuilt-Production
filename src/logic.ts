@@ -177,3 +177,7 @@ export function byDay<T extends Scheduled>(items: T[]) {
   return [...days].sort(([a], [b]) => (a || '9999').localeCompare(b || '9999'))
     .map(([day, list]) => ({ day, list: list.sort((a, b) => a.at - b.at) }))
 }
+
+/** Added days have to come after the first one; with no first date there are none. */
+export const after = <T extends { date: string | null }>(blocks: T[], day: string | null | undefined) =>
+  day ? blocks.filter(b => !!b.date && b.date > day) : []
