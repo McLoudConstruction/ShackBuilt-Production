@@ -51,6 +51,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .check{display:flex;align-items:center;gap:6px;font-size:14px}.check input{width:20px;height:20px}
 .daybar{display:flex;gap:6px;align-items:center;margin-bottom:8px}.daybar strong{flex:1;text-align:center}.daybar button{padding:8px 12px}.daybar button:disabled{opacity:.4}.pickday{position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:42px;flex:none;background:#fff;border:1px solid var(--slate);border-radius:4px;color:var(--slate)}.pickday input{position:absolute;inset:0;opacity:0;height:100%}
 .calendar{background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.bar{flex:1;min-width:0;width:0;height:22px;padding:0 6px;border:0;border-radius:4px;background:var(--slate);color:#fff;font-size:12px;font-weight:600;line-height:22px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar.done{opacity:.45;text-decoration:line-through}
 .allday{display:flex;gap:8px;padding:6px;border-bottom:1px solid var(--line)}.allday>small{width:48px;flex:none}.allday>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .scroller{height:max(360px,62dvh);overflow-y:auto}
 .grid-day{position:relative;height:864px}

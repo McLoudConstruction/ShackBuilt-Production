@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Task } from './db'
-import { byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
+import { span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
 import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
@@ -81,6 +81,13 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   // Each line shrinks until its longest unbreakable piece fits the box (see .block in style.css).
   const fit = (chars: number) => ({ '--chars': chars }) as React.CSSProperties
   const longest = (text: string) => fit(Math.max(...text.split(/[\s-]+/).map(w => w.length)))
+  // No start time: a one-line bar above the hours, like an all-day calendar event.
+  const bars = (t: Task) => {
+    const people = peopleOn(members, t), text = `${jobName(t)}: ${t.title}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
+    return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`bar${t.done_at ? ' done' : ''}`}
+      style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}
+      aria-label={m ? `${text}, ${displayName(m)}` : text} title={m ? `${text} · ${displayName(m)}` : text}>{text}</button>)
+  }
   // One box per person, side by side; a single plain one when nobody is assigned.
   const boxes = (t: Task) => {
     const people = peopleOn(members, t)
@@ -107,8 +114,8 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
     </div>
     {open && <section><TaskRow key={open.id} t={open} jobName={jobName(open)} /><button className="link" onClick={() => setOpenId('')}>Hide</button></section>}
     <div className="calendar">
-      {!!untimed.length && <div className="allday"><small>Any time</small>
-        <div>{untimed.map(t => <div className="slot" key={t.key}>{boxes(t)}</div>)}</div>
+      {!!untimed.length && <div className="allday"><small>All day</small>
+        <div>{untimed.map(t => <div className="slot" key={t.key}>{bars(t)}</div>)}</div>
       </div>}
       <div className="scroller" ref={scroller}>
         <div className="grid-day">

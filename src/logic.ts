@@ -170,7 +170,7 @@ export function byDay<T extends Scheduled>(items: T[]) {
     for (const b of blocks) daysOn(b).forEach((day, n, all) => {
       const full = fullDays(b)
       const time = full ? `${WORK_HOURS}${all.length > 1 ? ` · day ${n + 1} of ${all.length}` : ''}`
-        : [b.start_time && clock(b.start_time), b.duration_minutes && `(${span(b.duration_minutes)})`].filter(Boolean).join(' ')
+        : [b.start_time && clock(b.start_time), b.duration_minutes && `(${span(b.duration_minutes)})`].filter(Boolean).join(' ') || 'All day'
       put(day, item, time, full ? WORKDAY.start : b.start_time ? minutes(b.start_time) : 1440)
     })
   }
