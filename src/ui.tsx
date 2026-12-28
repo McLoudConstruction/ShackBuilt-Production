@@ -209,7 +209,7 @@ export function TaskRow({ t, plan, jobName }: { t: Task; plan?: boolean; jobName
       {scheduling}
       {!locked && <>
         <Field label="Trade or PM" value={t.assignee} list="trades" onSave={assignee => set({ assignee })} />
-        {t.internal && <Field label="Internal (earlier entry)" value={t.internal} onSave={internal => set({ internal })} />}
+        {t.internal && <Field label="Name from the sheet" value={t.internal} onSave={internal => set({ internal })} />}
         <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
         <button className="danger" onClick={() => confirm(`Delete "${t.title}"?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>
       </>}

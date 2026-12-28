@@ -1,6 +1,9 @@
 import type { Data, Job, Member, Meeting, Snapshot, Task } from './db'
 
 export const displayName = (m: Member) => m.name || m.email.split('@')[0]
+const NO_EMAIL = '@no-email.invalid' // .invalid can never receive mail or sign in
+export const hasEmail = (m: Member) => !m.email.endsWith(NO_EMAIL)
+export const placeholderEmail = (id: string) => id + NO_EMAIL
 type Assignable = { assigned_to: string | null; also_assigned?: string[] }
 export const assignees = (t: Assignable) => [...new Set([t.assigned_to, ...t.also_assigned ?? []].filter((e): e is string => !!e))]
 export const isOn = (t: Assignable, email: string) => assignees(t).includes(email)

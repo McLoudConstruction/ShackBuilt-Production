@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Session } from '@supabase/supabase-js'
 import { db, run, useData } from './db'
+import { AcceptInvite, inviteCode } from './Invite'
 import { Dashboard } from './Dashboard'
 import { JobDetail, JobList } from './Jobs'
 import { Schedule } from './Schedule'
@@ -69,6 +70,7 @@ function App({ email }: { email: string }) {
 function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [error, setError] = useState('')
+  const [code] = useState(inviteCode)
   useEffect(() => {
     db.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = db.auth.onAuthStateChange((_, s) => setSession(s))
@@ -78,7 +80,7 @@ function Root() {
   }, [])
   return <>
     {error && <div className="error" role="alert">Not saved: {error} <button onClick={() => setError('')}>Dismiss</button></div>}
-    {session === undefined ? null : session ? <App key={session.user.id} email={(session.user.email ?? '').toLowerCase()} /> : <SignIn />}
+    {code ? <AcceptInvite code={code} /> : session === undefined ? null : session ? <App key={session.user.id} email={(session.user.email ?? '').toLowerCase()} /> : <SignIn />}
   </>
 }
 

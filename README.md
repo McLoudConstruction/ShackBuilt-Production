@@ -22,5 +22,8 @@ In-app and phone push notifications. See `docs/notifications.md`.
 ## JobTread
 Open jobs are pulled from JobTread. See `docs/jobtread.md`.
 
+## Team
+Add people by name in Settings > Team; add an email and tap Invite when ready. The invite is a link you send yourself (no email service needed).
+
 ## Past meetings
 Import old meeting PDFs into history. See `docs/import.md`.
