@@ -153,7 +153,7 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
   const jobs = data.jobs.filter(j => stage(j) === status)
   const { admin } = useContext(Team)
   return <>
-    <div className="tabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}{admin && <SyncButton />}</div>
+    <div className="tabs jobtabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)} ({data.jobs.filter(j => stage(j) === s).length})</button>)}{admin && <SyncButton />}</div>
     <Add placeholder="New job name" onAdd={name => run(db.from('jobs').insert({ name, status }))} />
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>

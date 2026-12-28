@@ -64,6 +64,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .block.done{opacity:.45;text-decoration:line-through}
 .now{position:absolute;left:58px;right:0;height:2px;background:var(--rust);pointer-events:none}.now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--rust)}
 .tabs .sync{width:42px;height:42px;padding:0;margin-left:auto;display:flex;align-items:center;justify-content:center;flex:none}.sync[aria-busy=true] svg{animation:spin 1s linear infinite}.syncmsg{flex-basis:100%;margin:0}@keyframes spin{to{transform:rotate(360deg)}}
+.jobtabs{gap:6px}.jobtabs button{padding:8px 9px;font-size:14px;white-space:nowrap}
 .tabs .who{width:auto;max-width:40%;margin-left:auto}.tabs .plus{width:42px;height:42px;padding:0;font-size:24px;line-height:1}
 dialog{width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:8px;padding:14px;color:var(--ink)}
 dialog::backdrop{background:rgba(0,0,0,.45)}dialog .todo{margin-top:0}
