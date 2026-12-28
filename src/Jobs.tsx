@@ -54,17 +54,17 @@ function Synced({ label, value }: { label: string; value: string }) {
 function SyncButton() {
   const [msg, setMsg] = useState('')
   const [busy, setBusy] = useState(false)
-  return <div>
-    <button disabled={busy} onClick={async () => {
+  return <>
+    <button className="sync" aria-label="Sync from JobTread" title="Sync from JobTread" aria-busy={busy} disabled={busy} onClick={async () => {
       setBusy(true); setMsg('Syncing…')
       const { data, error } = await db.functions.invoke('jobtread-sync', { body: {} })
       setBusy(false)
       if (error || data?.error) return setMsg(data?.error ?? "Couldn't reach JobTread sync. Try again.")
       setMsg(`${data.open} open in JobTread: ${data.added} added, ${data.linked} matched, ${data.closed} completed, ${data.vendors} vendors.`)
       window.dispatchEvent(new Event('db-change'))
-    }}>Sync from JobTread</button>
-    <p role="status" className="muted">{msg}</p>
-  </div>
+    }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15.5-6.2L3 8M3 3v5h5M3 12a9 9 0 0 0 15.5 6.2L21 16M21 21v-5h-5" /></svg></button>
+    {msg && <p role="status" className="muted syncmsg">{msg}</p>}
+  </>
 }
 
 /** Read-only once details are entered; every field stays visible and Edit unlocks them. */
@@ -153,8 +153,7 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
   const jobs = data.jobs.filter(j => j.status === status)
   const { admin } = useContext(Team)
   return <>
-    <div className="tabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}</div>
-    {admin && <SyncButton />}
+    <div className="tabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}{admin && <SyncButton />}</div>
     <Add placeholder="New job name" onAdd={name => run(db.from('jobs').insert({ name, status }))} />
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
