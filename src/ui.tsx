@@ -221,7 +221,7 @@ export function Add({ placeholder, onAdd }: { placeholder: string; onAdd: (v: st
   </form>
 }
 
-export function TaskRow({ t, plan, jobName, summary, time }: { t: Task; plan?: boolean; jobName?: string; summary?: boolean; time?: string }) {
+export function TaskRow({ t, plan, jobName, summary, time, card }: { t: Task; plan?: boolean; jobName?: string; summary?: boolean; time?: string; card?: boolean }) {
   const [open, setOpen] = useState(false)
   const [more, setMore] = useState(false)
   const { members, admin } = useContext(Team)
@@ -246,14 +246,19 @@ export function TaskRow({ t, plan, jobName, summary, time }: { t: Task; plan?: b
   return <div className="task">
     <div className="line">
       <input type="checkbox" checked={!!t.done_at} aria-label={`Done: ${t.title}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
-      <span className={t.done_at ? 'done' : ''}>{t.title}
+      {/* A card has no Details link: the whole box beside the checkbox opens it. */}
+      {card ? <button type="button" className="open" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className={t.done_at ? 'done' : ''}>{t.title}</span>
+        <small>{[jobName, who].filter(Boolean).join(' · ')}{time && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time}</span>}</small>
+        {t.note && <small className="pre">{t.note}</small>}
+      </button> : <span className={t.done_at ? 'done' : ''}>{t.title}
         {!summary && <>
           <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
           {/* Under a date header only that day's time is shown. */}
           {(time ?? when(t)) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time ?? when(t)}</small>}
         </>}
-      </span>
-      {!summary && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}
+      </span>}
+      {!summary && !card && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}
     </div>
     {summary && <div className="facts">
       {!more && <p className="muted">{jobName}{when(t) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</span>}</p>}
@@ -273,7 +278,7 @@ export function TaskRow({ t, plan, jobName, summary, time }: { t: Task; plan?: b
         <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
         <button className="danger" onClick={() => confirm(`Delete "${t.title}"?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>
       </>}
-      {locked && t.note && <p className="wide pre">{t.note}</p>}
+      {locked && !card && t.note && <p className="wide pre">{t.note}</p>}
     </div>}
   </div>
 }

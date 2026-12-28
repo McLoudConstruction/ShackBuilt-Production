@@ -137,8 +137,7 @@ export function ListView({ items, jobName, empty = 'No assignments to show.' }: 
   return <div className="listview">{byDay(items).map(({ day, list }) => <div key={day}>
     <h3 className={day && day < today() ? 'late' : ''}>{day ? new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Not scheduled'}</h3>
     {list.map(({ item: t, time }, i) => <section key={`${t.id}-${i}`}>
-      <TaskRow t={t} jobName={jobName?.(t)} time={time} />
-      {t.note && <p className="muted pre">{t.note}</p>}
+      <TaskRow card t={t} jobName={jobName?.(t)} time={time} />
     </section>)}
   </div>)}</div>
 }
