@@ -15,16 +15,62 @@ export function DateField({ label, value, onSave, disabled }: { label: string; v
   }} /></label>
 }
 
-const TIMES = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String(i % 4 * 15).padStart(2, '0')}`)
-/** A list, not a time input: iPhones fill a time input with the current time as soon as it's tapped. */
-export function TimeField({ label, value, onSave, disabled }: { label: string; value: string | null | undefined; onSave: (v: string | null) => void; disabled?: boolean }) {
-  const v = value?.slice(0, 5) ?? ''
+const ROW = 40 // pixels, matches .wheel button in style.css
+
+/** One scrolling column. The row resting in the middle is the choice. */
+function Wheel({ label, options, start, column }: { label: string; options: string[]; start: number; column: React.RefObject<HTMLDivElement | null> }) {
+  // iPhones can drop a scroll made before the popup is painted, so set it again on the next frame.
+  useEffect(() => {
+    const scroll = () => { if (column.current) column.current.scrollTop = start * ROW }
+    scroll()
+    const frame = requestAnimationFrame(scroll)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  return <div className="wheel" role="group" aria-label={label} ref={column}>
+    {options.map((o, i) => <button type="button" key={o} onClick={() => { column.current!.scrollTop = i * ROW }}>{o}</button>)}
+  </div>
+}
+
+const picked = (column: React.RefObject<HTMLDivElement | null>, options: string[]) =>
+  options[Math.max(0, Math.min(options.length - 1, Math.round(column.current!.scrollTop / ROW)))]
+
+function TimeWheels({ label, value, onDone, onClose }: { label: string; value: string; onDone: (v: string | null) => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const h = useRef<HTMLDivElement>(null), m = useRef<HTMLDivElement>(null), ap = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
+  // Opens on the saved time, or 7:00 AM.
+  const [hour, minute] = (value || '07:00').split(':')
+  const hours = Array.from({ length: 12 }, (_, i) => String(i + 1)), halves = ['AM', 'PM']
   // Keeps an earlier off-quarter time selectable.
-  const options = v && !TIMES.includes(v) ? [...TIMES, v].sort() : TIMES
-  return <label className="field"><span>{label}</span><select value={v} disabled={disabled} onChange={e => onSave(e.target.value || null)}>
-    <option value="">Not set</option>
-    {options.map(t => <option key={t} value={t}>{clock(t)}</option>)}
-  </select></label>
+  const mins = [...new Set(['00', '15', '30', '45', minute])].sort()
+  const done = () => {
+    const hh = Number(picked(h, hours)) % 12 + (picked(ap, halves) === 'PM' ? 12 : 0)
+    onDone(`${String(hh).padStart(2, '0')}:${picked(m, mins)}`)
+  }
+  // Stops here, so closing this doesn't also close a popup underneath.
+  return <dialog ref={dialog} className="timepick" aria-label={label} onClose={e => { e.stopPropagation(); onClose() }} onCancel={e => e.stopPropagation()}>
+    <h2>{label}</h2>
+    <div className="wheels">
+      <Wheel label="Hour" options={hours} start={(Number(hour) + 11) % 12} column={h} />
+      <Wheel label="Minutes" options={mins} start={mins.indexOf(minute)} column={m} />
+      <Wheel label="AM or PM" options={halves} start={Number(hour) < 12 ? 0 : 1} column={ap} />
+    </div>
+    <div className="buttons">
+      <button type="button" onClick={() => onDone(null)}>Clear</button>
+      <button type="button" onClick={onClose}>Cancel</button>
+      <button type="button" className="primary" onClick={done}>Done</button>
+    </div>
+  </dialog>
+}
+
+/** Scroll wheels, not a time input: iPhones fill a time input with the current time and ignore 15-minute steps. */
+export function TimeField({ label, value, onSave, disabled }: { label: string; value: string | null | undefined; onSave: (v: string | null) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const v = value?.slice(0, 5) ?? ''
+  return <div className="field"><span>{label}</span>
+    <button type="button" className="timebutton" aria-label={`${label}: ${v ? clock(v) : 'Not set'}`} aria-haspopup="dialog" disabled={disabled} onClick={() => setOpen(true)}>{v ? clock(v) : 'Not set'}</button>
+    {open && <TimeWheels label={label} value={v} onClose={() => setOpen(false)} onDone={next => { setOpen(false); if ((next ?? '') !== v) onSave(next) }} />}
+  </div>
 }
 
 const LENGTHS = [15, 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480, 600, 720]
