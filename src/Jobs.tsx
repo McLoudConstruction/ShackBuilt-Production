@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { db, run, type Data, type Job, type Photo } from './db'
 import { byDate, contactName, contactNames, fmt, today } from './logic'
-import { AddTodo, DayView } from './Schedule'
+import { AddTodo, DayView, ListView } from './Schedule'
 import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
@@ -116,6 +116,8 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
   const { admin } = useContext(Team)
   const [tab, setTab] = useState<keyof typeof JOB_TABS>('details')
   const [day, setDay] = useState(today)
+  const [view, setView] = useState<'day' | 'list'>('day')
+  const [showDone, setShowDone] = useState(false)
   return <>
     <button className="link" onClick={back}>← {backLabel}</button>
     <div className="jobname"><h2>{job.name || 'Untitled job'}</h2>
@@ -133,8 +135,18 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
     {tab === 'assignments' && <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>}
     {tab === 'schedule' && <>
-      <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
-      <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
+      <div className="tabs">
+        {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
+        {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
+      </div>
+      {view === 'day' ? <>
+        <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
+        <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
+      </> : <>
+        {/* Dated items first, in date order; undated ones follow. */}
+        <ListView items={tasks.filter(t => showDone || !t.done_at).sort(byDate)} empty="Nothing to show for this job." />
+        <Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} />
+      </>}
     </>}
     {tab === 'photos' && <Photos jobId={job.id} photos={photos} />}
   </>

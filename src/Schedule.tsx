@@ -118,11 +118,11 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   </>
 }
 
-/** Every Assignment as a card, in date and time order. */
-function ListView({ items, jobName }: { items: Task[]; jobName: (t: Task) => string }) {
-  if (!items.length) return <p className="muted">No assignments to show.</p>
+/** Each item as a card, in the order given. */
+export function ListView({ items, jobName, empty = 'No assignments to show.' }: { items: Task[]; jobName?: (t: Task) => string; empty?: string }) {
+  if (!items.length) return <p className="muted">{empty}</p>
   return <>{items.map(t => <section key={t.id}>
-    <TaskRow t={t} jobName={jobName(t)} />
+    <TaskRow t={t} jobName={jobName?.(t)} />
     {t.note && <p className="muted pre">{t.note}</p>}
   </section>)}</>
 }
