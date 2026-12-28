@@ -22,6 +22,9 @@ In-app and phone push notifications. See `docs/notifications.md`.
 ## JobTread
 Open jobs are pulled from JobTread. See `docs/jobtread.md`.
 
+## Forms
+Each job has a Forms tab. Forms are defined in `src/forms.ts`; answers and signatures are saved in `job_forms`, and a signed form is locked.
+
 ## Team
 Add people by name in Settings > Team; add an email and tap Invite when ready. The invite is a link you send yourself (no email service needed).
 

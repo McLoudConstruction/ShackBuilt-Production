@@ -2,6 +2,8 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
 import { after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
+/** The person logged in. */
+export const Me = createContext<{ name: string }>({ name: '' })
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
 /** One day by default. With `many`, taps toggle days and Done returns them all. */

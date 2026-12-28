@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react'
 import { db, run, type Data, type Job, type Photo } from './db'
 import { stage, shown, byDate, contactName, contactNames, fmt, today } from './logic'
+import { Forms } from './Forms'
 import { AddTodo, DayView, ListView } from './Schedule'
 import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
 
@@ -108,7 +109,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
   </section>
 }
 
-const JOB_TABS = { details: 'Job Details', assignments: 'Assignments', schedule: 'Schedule', photos: 'Photos' }
+const JOB_TABS = { details: 'Job Details', assignments: 'Assignments', schedule: 'Schedule', photos: 'Photos', forms: 'Forms' }
 
 export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
@@ -145,6 +146,7 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
       </>}
     </>}
     {tab === 'photos' && <Photos jobId={job.id} photos={photos} />}
+    {tab === 'forms' && <Forms job={job} />}
   </>
 }
 

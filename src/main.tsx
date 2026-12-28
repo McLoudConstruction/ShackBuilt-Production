@@ -12,7 +12,7 @@ import { Settings } from './Settings'
 import { signOut } from './push'
 import { NavMenu } from './NavMenu'
 import { Tasks } from './Tasks'
-import { Team } from './ui'
+import { Me, Team } from './ui'
 import './style.css'
 
 const TRADES = ['Carpentry', 'Concrete', 'Drywall', 'Electrical', 'Flooring', 'HVAC', 'Insulation', 'Painting', 'Plumbing', 'Roofing', 'Siding', 'Tile']
@@ -47,7 +47,7 @@ function App({ email }: { email: string }) {
   const me = data.members.find(m => m.email === email)
   const admin = me?.role === 'admin'
   const unread = data.notifications.filter(n => !n.read_at).length
-  return <Team.Provider value={{ members: data.members, admin }}>
+  return <Me.Provider value={{ name: me?.name || (me ? displayName(me) : email.split('@')[0]) }}><Team.Provider value={{ members: data.members, admin }}>
     <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <NavMenu name={me ? displayName(me) : email.split('@')[0]} unread={unread} items={[
       { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks', badge: unread, go: () => go('dashboard') },
       { label: 'Schedule', active: tab === 'schedule', go: () => go('schedule') },
@@ -65,7 +65,7 @@ function App({ email }: { email: string }) {
     {tab === 'tasks' && <Tasks data={data} back={() => go('dashboard')} />}
     {tab === 'settings' && <Settings members={data.members} email={email} />}
   </main>
-  </Team.Provider>
+  </Team.Provider></Me.Provider>
 }
 
 function Root() {
