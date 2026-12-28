@@ -4,15 +4,46 @@ import { addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, di
 
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
 
-/** Saves only complete dates: typing a year passes through values like 0002 that would notify people. */
+function Calendar({ label, value, onDone, onClose }: { label: string; value: string; onDone: (v: string | null) => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const [month, setMonth] = useState((value || today()).slice(0, 7))
+  useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
+  const first = new Date(month + '-01T12:00:00Z')
+  const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate()
+  const turn = (n: number) => setMonth(new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + n, 1)).toISOString().slice(0, 7))
+  const full = (day: string) => new Date(day + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  // Stops here, so closing this doesn't also close a popup underneath.
+  return <dialog ref={dialog} className="timepick" aria-label={label} onClose={e => { e.stopPropagation(); onClose() }} onCancel={e => e.stopPropagation()}>
+    <h2>{label}</h2>
+    <div className="monthbar">
+      <button type="button" aria-label="Previous month" onClick={() => turn(-1)}>‹</button>
+      <strong>{first.toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' })}</strong>
+      <button type="button" aria-label="Next month" onClick={() => turn(1)}>›</button>
+    </div>
+    <div className="month">
+      {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <small key={i}>{d}</small>)}
+      {Array.from({ length: count }, (_, i) => {
+        const day = `${month}-${String(i + 1).padStart(2, '0')}`
+        return <button type="button" key={day} aria-label={full(day)} aria-pressed={day === value} aria-current={day === today() ? 'date' : undefined}
+          style={i ? undefined : { gridColumnStart: first.getUTCDay() + 1 }} onClick={() => onDone(day)}>{i + 1}</button>
+      })}
+    </div>
+    <div className="buttons">
+      <button type="button" onClick={() => onDone(null)}>Clear</button>
+      <button type="button" onClick={onClose}>Cancel</button>
+    </div>
+  </dialog>
+}
+
+/** Our own calendar, not a date input: iPhones fill an empty date input with today as soon as it's tapped. Saves only when a day is chosen. */
 export function DateField({ label, value, onSave, disabled }: { label: string; value: string | null; onSave: (v: string | null) => void; disabled?: boolean }) {
-  const [v, setV] = useState(value ?? '')
-  useEffect(() => setV(value ?? ''), [value])
-  return <label className="field"><span>{label}</span><input type="date" value={v} disabled={disabled} onChange={e => {
-    const next = e.target.value
-    setV(next)
-    if (!next || next >= '2000') onSave(next || null)
-  }} /></label>
+  const [open, setOpen] = useState(false)
+  const v = value ?? ''
+  const shownDate = v ? new Date(v + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : 'Not set'
+  return <div className="field"><span>{label}</span>
+    <button type="button" className="timebutton" aria-label={`${label}: ${shownDate}`} aria-haspopup="dialog" disabled={disabled} onClick={() => setOpen(true)}>{shownDate}</button>
+    {open && <Calendar label={label} value={v} onClose={() => setOpen(false)} onDone={next => { setOpen(false); if ((next ?? '') !== v) onSave(next) }} />}
+  </div>
 }
 
 const ROW = 40 // pixels, matches .wheel button in style.css

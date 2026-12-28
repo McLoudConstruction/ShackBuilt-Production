@@ -79,6 +79,8 @@ html:has(dialog[open]){overflow:hidden}
 .signedin{margin:4px 0 0;padding:10px 14px;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .field>.timebutton{height:42px;text-align:left;border-color:var(--line);color:var(--ink);padding:8px}.field>.timebutton:disabled{opacity:.5}
 dialog.timepick{width:min(320px,calc(100% - 24px));text-transform:none;color:var(--ink)}
+.monthbar{display:flex;align-items:center;gap:8px}.monthbar strong{flex:1;text-align:center}.monthbar button{padding:8px 14px}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:8px 0;text-align:center}.month small{color:#636a72}.month button{border-color:transparent;padding:0;height:40px;color:var(--ink)}.month button[aria-current]{border-color:var(--slate);font-weight:700}.month button[aria-pressed=true]{background:var(--slate);color:#fff}
 .wheels{display:grid;grid-template-columns:1fr 1fr 1fr;background:linear-gradient(var(--paper),var(--paper)) center/100% 40px no-repeat;border-radius:8px}
 .wheel{height:200px;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;padding-top:80px;-webkit-mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent);mask-image:linear-gradient(transparent,#000 35%,#000 65%,transparent)}
 .wheel::-webkit-scrollbar{display:none}

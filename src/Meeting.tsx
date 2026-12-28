@@ -5,7 +5,7 @@ import { ImportMeeting } from './Import'
 import { addDays, agenda, fmt, shown, today, week, withNicknames } from './logic'
 import { AddTodo } from './Schedule'
 import { asText, makePdf } from './pdf'
-import { Add, addTask, Field, TaskRow, Team } from './ui'
+import { Add, DateField, addTask, Field, TaskRow, Team } from './ui'
 
 function Past({ m, s }: { m: M; s: Snapshot }) {
   return <>
@@ -26,7 +26,7 @@ function Events({ data, m, section, title, dateLabel }: { data: Data; m: M; sect
     {data.events.filter(e => e.meeting_id === m.id && e.section === section).map(e => <div className="grid row" key={e.id}>
       <Field label="Job" value={e.job} list="jobnames" onSave={job => set(e.id, { job })} />
       <Field label="PM" value={shown(members, e.pm)} onSave={pm => set(e.id, { pm })} />
-      <Field label={dateLabel} type="date" value={e.event_date ?? ''} onSave={v => set(e.id, { event_date: v || null })} />
+      <DateField label={dateLabel} value={e.event_date} onSave={event_date => set(e.id, { event_date })} />
       <Field area label={section === 'kick' ? 'What needs to be ready' : 'Type, attendees, open items'} value={e.details} onSave={details => set(e.id, { details })} />
       <Field area label="Meeting notes" value={e.notes} onSave={notes => set(e.id, { notes })} />
       <button className="danger" onClick={() => confirm('Remove this entry?') && run(db.from('events').delete().eq('id', e.id))}>Remove</button>
