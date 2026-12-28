@@ -156,9 +156,9 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     <div className="tabs jobtabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)} ({data.jobs.filter(j => stage(j) === s).length})</button>)}{admin && <SyncButton />}</div>
     <Add placeholder="New job name" onAdd={name => run(db.from('jobs').insert({ name, status }))} />
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
-    {jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
+    <div className="cards">{jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
       <span className="muted">{[contactNames(j), j.pm && `PM: ${shown(data.members, j.pm)}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
-    </button>)}
+    </button>)}</div>
   </>
 }
