@@ -21,3 +21,6 @@ In-app and phone push notifications. See `docs/notifications.md`.
 
 ## JobTread
 Open jobs are pulled from JobTread. See `docs/jobtread.md`.
+
+## Past meetings
+Import old meeting PDFs into history. See `docs/import.md`.

@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react'
 import { db, run, type Data, type Ev, type Meeting as M, type Snapshot } from './db'
 import { Attendees } from './Attendees'
+import { ImportMeeting } from './Import'
 import { addDays, agenda, fmt, today, week } from './logic'
 import { AddTodo } from './Schedule'
 import { asText, makePdf } from './pdf'
@@ -11,7 +12,7 @@ function Past({ m, s }: { m: M; s: Snapshot }) {
     <section><p>{m.attendees || 'No attendees recorded'}</p></section>
     {s.jobs.map(j => <section key={j.id}><h3>{j.name}</h3>
       {j.blockers && <p>{j.blockers}</p>}
-      {[...j.done, ...j.next, ...j.todos ?? []].map(t => <p key={t.id}>{t.done_at ? '☑' : '☐'} {t.title}<small> {[t.who, t.scheduled_date && fmt(t.scheduled_date)].filter(Boolean).join(' · ')}</small></p>)}
+      {[...j.done, ...j.next, ...j.todos ?? []].map(t => <p key={t.id}>{t.done_at ? '☑' : '☐'} {t.title}<small> {[t.assignee, t.who, t.scheduled_date && fmt(t.scheduled_date)].filter(Boolean).join(' · ')}</small></p>)}
       {j.meetingNotes && <p className="muted">{j.meetingNotes}</p>}</section>)}
     {!!s.events.length && <section><h3>Kickoffs and handovers</h3>{s.events.map(e => <p key={e.id}>{[e.job, e.pm, e.event_date, e.details].filter(Boolean).join(' · ')}</p>)}</section>}
     <section><h3>Action items and notes</h3><p className="pre">{m.notes || 'None'}</p></section>
@@ -36,12 +37,15 @@ function Events({ data, m, section, title, dateLabel }: { data: Data; m: M; sect
 export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) => void }) {
   const [pick, setPick] = useState('')
   const [msg, setMsg] = useState('')
+  const [importing, setImporting] = useState(false)
   const { admin } = useContext(Team)
   const open = data.meetings.filter(m => !m.closed_at).pop()
   const m = data.meetings.find(x => x.id === pick) ?? open ?? data.meetings[data.meetings.length - 1]
   const lastDate = data.meetings[data.meetings.length - 1]?.meeting_date
   const start = () => run(db.from('meetings').insert({ meeting_date: lastDate && addDays(lastDate, 7) > today() ? addDays(lastDate, 7) : today() }))
-  if (!m) return <section><p>No meetings yet.</p><button className="primary" onClick={start}>Start this week's meeting</button></section>
+  if (importing) return <ImportMeeting data={data} onClose={id => { setImporting(false); if (id) setPick(id); scrollTo(0, 0) }} />
+  const importButton = admin && <button onClick={() => { setImporting(true); scrollTo(0, 0) }}>Import a past meeting PDF</button>
+  if (!m) return <section><p>No meetings yet.</p><button className="primary" onClick={start}>Start this week's meeting</button> {importButton}</section>
   const s = m.closed_at && m.snapshot ? m.snapshot : agenda(data, m)
   const set = (patch: Partial<M>) => run(db.from('meetings').update(patch).eq('id', m.id))
   return <>
@@ -81,6 +85,10 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
         if (await set({ closed_at: new Date().toISOString(), snapshot: agenda(data, (fresh as M) ?? m) })) { setPick(''); await start() }
       }}>Close meeting and start next week</button>}
       {m.closed_at && !open && <button onClick={start}>Start next meeting</button>}
+      {importButton}
+      {admin && m.closed_at && s.imported && <button className="danger" onClick={async () => {
+        if (confirm(`Delete the imported ${m.meeting_date} meeting? Items already added to jobs stay.`) && await run(db.from('meetings').delete().eq('id', m.id))) setPick('')
+      }}>Delete imported meeting</button>}
       <span role="status">{msg}</span>
     </div>
   </>
