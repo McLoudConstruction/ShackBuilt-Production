@@ -1,11 +1,11 @@
 import { db, run, type Data } from './db'
-import { byDate, fmt, isOn, kickingOff, shown, today } from './logic'
+import { byDate, fmt, isOn, kickingOff, shown, stage, today } from './logic'
 import { AddTodo } from './Schedule'
 import { TaskRow } from './ui'
 
 export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { data: Data; email: string; openJob: (id: string) => void; openMeeting: () => void; openTasks: () => void }) {
   const openCount = data.tasks.filter(t => t.kind !== 'todo' && !t.done_at).length
-  const active = data.jobs.filter(j => j.status === 'active')
+  const active = data.jobs.filter(j => stage(j) === 'active')
   const soon = kickingOff(data)
   const mine = data.tasks.filter(t => isOn(t, email) && !t.done_at).sort(byDate)
   const unread = data.notifications.filter(n => !n.read_at).reverse()

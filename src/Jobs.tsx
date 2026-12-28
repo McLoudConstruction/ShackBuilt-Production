@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from 'react'
 import { db, run, type Data, type Job, type Photo } from './db'
-import { shown, byDate, contactName, contactNames, fmt, today } from './logic'
+import { stage, shown, byDate, contactName, contactNames, fmt, today } from './logic'
 import { AddTodo, DayView, ListView } from './Schedule'
 import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
 
@@ -80,7 +80,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
     ['Contact Name', contactNames(job)],
     ['Address', job.address],
     ['PM', shown(members, job.pm)],
-    ['Status', job.status[0].toUpperCase() + job.status.slice(1)],
+    ['Status', stage(job)[0].toUpperCase() + stage(job).slice(1)],
     ['Kickoff date', job.kickoff_date && fmt(job.kickoff_date)],
     ['Target finish', job.target_date && fmt(job.target_date)],
     ['Job information', job.info],
@@ -150,7 +150,7 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
 
 export function JobList({ data, open }: { data: Data; open: (id: string) => void }) {
   const [status, setStatus] = useState<Job['status']>('active')
-  const jobs = data.jobs.filter(j => j.status === status)
+  const jobs = data.jobs.filter(j => stage(j) === status)
   const { admin } = useContext(Team)
   return <>
     <div className="tabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)}</button>)}{admin && <SyncButton />}</div>

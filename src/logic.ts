@@ -100,6 +100,9 @@ export function layout<T extends { start_time?: string | null; duration_minutes?
   return blocks
 }
 
+/** Where a job is listed: one that hasn't kicked off yet is upcoming, whatever its saved status. */
+export const stage = (j: Job): Job['status'] => j.status !== 'complete' && j.kickoff_date && j.kickoff_date > today() ? 'upcoming' : j.status
+
 /** Jobs starting within `days`. Upcoming jobs stay listed once past their date; active ones drop off the day after.
     Falls back to the date entered in a meeting. */
 export function kickingOff(data: Data, days = 30) {
