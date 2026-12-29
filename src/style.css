@@ -78,6 +78,9 @@ html:has(dialog[open]){overflow:hidden}
 .heading{display:flex;justify-content:space-between;align-items:center;gap:10px}.heading h3{margin:0}
 .summary p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .jobname{margin:4px 0 10px}.jobname h2,.jobname p{margin:0}
+.address{position:relative}.address summary{list-style:none;cursor:pointer;color:var(--slate);text-decoration:underline;padding:6px 0;overflow-wrap:anywhere}.address summary::-webkit-details-marker{display:none}
+.address>div{position:absolute;z-index:3;left:0;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);overflow:hidden}
+.address a{display:block;padding:13px 16px;color:var(--ink);text-decoration:none}.address a+a{border-top:1px solid var(--line)}
 .subnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px}
 .subnav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;border:0;border-radius:7px;background:none;padding:8px 0 6px;font-size:11px;white-space:nowrap}
 .subnav button[aria-current]{background:var(--slate);color:#fff;font-weight:600}

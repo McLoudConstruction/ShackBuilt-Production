@@ -118,6 +118,16 @@ const JOB_TABS = {
   forms: ['Forms', 'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4'],
 }
 
+/** The job's address; tapping it offers a choice of map app. */
+function MapAddress({ address }: { address: string }) {
+  const q = encodeURIComponent(address)
+  return <details className="address" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false }}>
+    <summary>{address} <span aria-hidden="true">▾</span></summary>
+    <div>{[['Apple Maps', `https://maps.apple.com/?q=${q}`], ['Google Maps', `https://www.google.com/maps/search/?api=1&query=${q}`]].map(([name, href]) =>
+      <a key={name} href={href} target="_blank" rel="noreferrer" onClick={e => { e.currentTarget.closest('details')!.open = false }}>{name}</a>)}</div>
+  </details>
+}
+
 export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
@@ -130,6 +140,7 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
   return <>
     <button className="link" onClick={back}>← {backLabel}</button>
     <div className="jobname"><h2>{job.name || 'Untitled job'}</h2>
+      {job.address.trim() && <MapAddress key={job.id} address={job.address.trim()} />}
       {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
     </div>
     <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>
