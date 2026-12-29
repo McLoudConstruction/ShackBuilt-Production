@@ -56,8 +56,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .bar{flex:1;min-width:0;width:0;height:22px;padding:0 6px;border:0;border-radius:4px;background:var(--slate);color:#fff;font-size:12px;font-weight:600;line-height:22px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar.done{opacity:.45;text-decoration:line-through}
 .allday{display:flex;gap:8px;padding:6px;border-bottom:1px solid var(--line)}.allday>small{width:48px;flex:none}.allday>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .scroller{height:max(360px,62dvh);overflow-y:auto}
-.grid-day{position:relative;height:864px}
-.hour{position:absolute;left:0;right:0;height:36px;border-top:1px solid var(--line)}.hour span{position:absolute;left:6px;top:-9px;background:#fff;font-size:12px;color:#636a72;padding-right:4px}
+.grid-day{position:relative}.offhours{position:absolute;left:0;right:0;background:#f4f4f4}.ahead{display:none}
+.hour{position:absolute;left:0;right:0;border-top:1px solid var(--line)}.hour span{position:absolute;left:6px;top:-9px;background:#fff;font-size:12px;color:#636a72;padding-right:4px}
 .events{position:absolute;top:0;bottom:0;left:62px;right:4px}.events .slot{position:absolute}
 .slot{display:flex}.slot>.block{flex:1;min-width:0;width:0}
 .slot>:not(:first-child){border-top-left-radius:0;border-bottom-left-radius:0}.slot>:not(:last-child){border-top-right-radius:0;border-bottom-right-radius:0}
@@ -115,6 +115,8 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
   .cards,.listview>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 12px;align-items:start}
   .cards>.card{align-self:stretch}.listview h3{grid-column:1/-1}.listview section:has(.task>.grid){grid-column:1/-1}
   .scroller{height:max(360px,72dvh)}
+  .daysplit{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start}
+  .ahead{display:block;max-height:calc(72dvh + 90px);overflow-y:auto}.ahead h3{margin:0 0 8px}.ahead h3:not(:first-child){margin-top:14px}.ahead h4{margin:8px 0 4px;font-size:13px;color:#636a72}.ahead>div{display:block}.ahead section{margin-bottom:8px}
   .subnav button{font-size:14px}
   .jobtabs button{font-size:16px;padding:8px 16px}.daybar button,.pickday{min-width:52px;height:46px}
   .bar{height:30px;line-height:30px;font-size:14px}.button.bar,button.bar{min-height:30px}

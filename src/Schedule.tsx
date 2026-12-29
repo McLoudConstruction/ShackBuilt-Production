@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Task } from './db'
-import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS } from './logic'
+import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay } from './logic'
 import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
@@ -52,21 +52,23 @@ function Modal({ label, onClose, children }: { label: string; onClose: () => voi
   return <dialog ref={ref} aria-label={label} onClose={onClose}><h2>{label}</h2>{children}</dialog>
 }
 
-const HOUR = 36 // pixels, matches .grid-day in style.css
 
 /** A calendar day: untimed assignments on top, the rest on a scrollable hour grid. */
 export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: string; setDay: (d: string) => void; jobName: (t: Task) => string }) {
   const [openId, setOpenId] = useState('')
   const [now, setNow] = useState(() => new Date())
   const scroller = useRef<HTMLDivElement>(null)
+  // Taller hours on iPad and larger, so the working day fills the screen instead of the night.
+  const [HOUR] = useState(() => matchMedia('(min-width: 700px)').matches ? 72 : 36) // pixels
   const { members } = useContext(Team)
   const busy = members.filter(m => items.some(t => isOn(t, m.email)))
   const minute = now.getHours() * 60 + now.getMinutes()
   const isToday = day === today()
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 60_000); return () => clearInterval(t) }, [])
-  // Open at 7 AM, or at the current time if today is already past that.
+  // Open at 7 AM. During today's working day, follow the current time; after hours, show the day's work, not the night.
   useEffect(() => {
-    const d = new Date(), at = day === today() ? Math.max(420, d.getHours() * 60 + d.getMinutes()) : 420
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes()
+    const at = day === today() && now < WORKDAY.end ? Math.max(420, now - 60) : 420
     const scroll = () => { if (scroller.current) scroller.current.scrollTop = at / 60 * HOUR - 8 }
     scroll()
     // iPhones can drop a scroll made before the grid is painted, so set it again on the next frame.
@@ -118,8 +120,9 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
         <div>{untimed.map(t => <div className="slot" key={t.key}>{bars(t)}</div>)}</div>
       </div>}
       <div className="scroller" ref={scroller}>
-        <div className="grid-day">
-          {Array.from({ length: 24 }, (_, h) => <div key={h} className="hour" style={{ top: h * HOUR }}><span>{h ? clock(`${String(h).padStart(2, '0')}:00`) : ''}</span></div>)}
+        <div className="grid-day" style={{ height: 24 * HOUR }}>
+          {[[0, WORKDAY.start], [WORKDAY.end, DAY]].map(([a, b]) => <div key={a} className="offhours" style={{ top: a / 60 * HOUR, height: (b - a) / 60 * HOUR }} />)}
+          {Array.from({ length: 24 }, (_, h) => <div key={h} className="hour" style={{ top: h * HOUR, height: HOUR }}><span>{h ? clock(`${String(h).padStart(2, '0')}:00`) : ''}</span></div>)}
           <div className="events">
             {layout(list).map(b => <div key={b.item.key} className="slot"
               style={{ top: b.start / 60 * HOUR, height: (b.end - b.start) / 60 * HOUR - 2, left: `${b.col / b.cols * 100}%`, width: `calc(${100 / b.cols}% - 2px)` }}>{boxes(b.item)}</div>)}
@@ -140,6 +143,25 @@ export function ListView({ items, jobName, empty = 'No assignments to show.' }: 
       <TaskRow card t={t} jobName={jobName?.(t)} time={time} />
     </section>)}
   </div>)}</div>
+}
+
+/** Beside the calendar on wide screens: what's late, what has no date, and the week ahead. */
+function Ahead({ items, day, jobName }: { items: Task[]; day: string; jobName: (t: Task) => string }) {
+  const open = items.filter(t => !t.done_at)
+  const late = open.filter(t => lastDay(t) && lastDay(t) < today())
+  const undated = open.filter(t => !blocksOf(t).length)
+  const week = byDay(open).filter(d => d.day > day && d.day <= addDays(day, 7))
+  const card = (t: Task, key: string, time?: string) => <section key={key}><TaskRow card t={t} jobName={jobName(t)} time={time} /></section>
+  return <aside className="ahead listview">
+    {!!late.length && <><h3 className="late">Overdue</h3>{late.map(t => card(t, t.id, fmt(lastDay(t))))}</>}
+    <h3>Next 7 days</h3>
+    {!week.length && <p className="muted">Nothing scheduled.</p>}
+    {week.map(d => <div key={d.day}>
+      <h4>{new Date(d.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}</h4>
+      {d.list.map(({ item, time }, i) => card(item, `${item.id}-${i}`, time))}
+    </div>)}
+    {!!undated.length && <><h3>Not scheduled</h3>{undated.map(t => card(t, t.id))}</>}
+  </aside>
 }
 
 export function Schedule({ data, email }: { data: Data; email: string }) {
@@ -163,7 +185,7 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
     </div>
     {admin && adding && <Modal label="New Assignment" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></Modal>}
     {view === 'day'
-      ? <DayView items={mine} day={day} setDay={setDay} jobName={jobName} />
+      ? <div className="daysplit"><div><DayView items={mine} day={day} setDay={setDay} jobName={jobName} /></div><Ahead items={mine} day={day} jobName={jobName} /></div>
       : <ListView items={mine.filter(t => showDone || !t.done_at)} jobName={jobName} />}
   </>
 }
