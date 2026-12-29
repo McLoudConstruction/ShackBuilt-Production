@@ -23,6 +23,7 @@ nav,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-
 .add{display:flex;gap:8px;margin:8px 0}
 .task{border-top:1px solid var(--line);padding:6px 0}.line{display:flex;gap:10px;align-items:center}.line input{width:22px;height:22px;flex:none}.line span{flex:1;overflow-wrap:anywhere}
 .done{text-decoration:line-through;color:#636a72}
+.assignments{display:none}
 .card{display:flex;flex-direction:column;width:100%;text-align:left;color:var(--ink);border-left:4px solid var(--slate)}
 button.title{border:0;padding:0;font-weight:700;font-size:18px;text-align:left}
 .upload{display:inline-block}.upload input{position:absolute;opacity:0;width:1px;height:1px}.upload:focus-within{outline:2px solid var(--green)}
@@ -118,7 +119,16 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
   .daysplit{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start}
   .ahead{display:block;max-height:calc(72dvh + 90px);overflow-y:auto}.ahead h3{margin:0 0 8px}.ahead h3:not(:first-child){margin-top:14px}.ahead h4{margin:8px 0 4px;font-size:13px;color:#636a72}.ahead>div{display:block}.ahead section{margin-bottom:8px}
   .subnav button{font-size:14px}
+  /* Six job boxes fill the screen: two across upright, three across sideways. */
+  .cards.jobcards{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max(240px,calc((100dvh - 250px) / 3));gap:12px}
+  .jobcards>.card{margin:0;min-height:0;overflow:hidden;justify-content:flex-start}.jobcards>.card>strong{font-size:18px}
+  .assignments{display:block;flex:1;min-height:0;align-self:stretch;overflow:hidden;margin-top:8px}
+  .assignments>span{display:flex;align-items:center;gap:8px;height:34px;border-top:1px solid var(--line);white-space:nowrap}
+  .assignments i{width:10px;height:10px;border-radius:3px;flex:none}.assignments b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400}.assignments small{color:#636a72}.assignments small.late{color:var(--rust)}
   .jobtabs button{font-size:16px;padding:8px 16px}.daybar button,.pickday{min-width:52px;height:46px}
   .bar{height:30px;line-height:30px;font-size:14px}.button.bar,button.bar{min-height:30px}
   .block>*{font-size:clamp(9px,calc(100cqw / (var(--chars,8) * .62)),15px)}
+}
+@media (min-width:700px) and (orientation:landscape){
+  .cards.jobcards{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max(240px,calc((100dvh - 250px) / 2))}
 }

@@ -1,6 +1,6 @@
-import { useContext, useEffect, useState } from 'react'
-import { db, run, type Data, type Job, type Photo } from './db'
-import { stage, shown, byDate, contactName, contactNames, fmt, today } from './logic'
+import { useContext, useEffect, useRef, useState } from 'react'
+import { db, run, type Data, type Job, type Photo, type Task } from './db'
+import { stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
 import { Forms } from './Forms'
 import { AddTodo, DayView, ListView } from './Schedule'
 import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
@@ -158,6 +158,33 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
   </>
 }
 
+const ROW = 34 // pixels, matches .assignments>span in style.css
+
+/** A job's open assignments inside its card (iPad and larger): as many as fit, then a count of the rest. */
+function CardAssignments({ items }: { items: Task[] }) {
+  const { members } = useContext(Team)
+  const box = useRef<HTMLSpanElement>(null)
+  const [fit, setFit] = useState(0)
+  useEffect(() => {
+    const size = new ResizeObserver(([e]) => setFit(Math.floor(e.contentRect.height / ROW)))
+    size.observe(box.current!)
+    return () => size.disconnect()
+  }, [])
+  const show = items.length > fit ? Math.max(0, fit - 1) : items.length
+  return <span className="assignments" ref={box}>
+    {items.slice(0, show).map(t => {
+      const person = peopleOn(members, t)[0], late = !!lastDay(t) && lastDay(t) < today()
+      return <span key={t.id}>
+        <i style={{ background: person ? colorOf(members, person.email) : 'var(--line)' }} />
+        <b>{t.title}</b>
+        <small className={late ? 'late' : ''}>{t.scheduled_date ? fmt(t.scheduled_date) : 'No date'}</small>
+      </span>
+    })}
+    {fit > 0 && items.length > show && <span className="muted">+{items.length - show} more</span>}
+    {!items.length && <span className="muted">No open assignments</span>}
+  </span>
+}
+
 export function JobList({ data, open }: { data: Data; open: (id: string) => void }) {
   const [status, setStatus] = useState<Job['status']>('active')
   const jobs = data.jobs.filter(j => stage(j) === status)
@@ -166,9 +193,10 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     <div className="tabs jobtabs">{(['active', 'upcoming', 'complete'] as const).map(s => <button key={s} className={s === status ? 'primary' : ''} onClick={() => setStatus(s)}>{s[0].toUpperCase() + s.slice(1)} ({data.jobs.filter(j => stage(j) === s).length})</button>)}{admin && <SyncButton />}</div>
     <Add placeholder="New job name" onAdd={name => run(db.from('jobs').insert({ name, status }))} />
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
-    <div className="cards">{jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
+    <div className="cards jobcards">{jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
       <span className="muted">{[contactNames(j), j.pm && `PM: ${shown(data.members, j.pm)}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
+      <CardAssignments items={data.tasks.filter(t => t.job_id === j.id && t.kind === 'todo' && !t.done_at).sort(byDate)} />
     </button>)}</div>
   </>
 }
