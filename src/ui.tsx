@@ -2,6 +2,15 @@ import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
 import { addedBy, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
+/** Downscale before upload: phone photos are large and storage is limited. */
+export async function shrink(file: File): Promise<Blob> {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height))
+  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+  return new Promise((ok, fail) => c.toBlob(b => b ? ok(b) : fail(new Error('encode')), 'image/jpeg', .82))
+}
+
 /** The person logged in. */
 export const Me = createContext<{ name: string }>({ name: '' })
 export const Team = createContext<{ members: Member[]; admin: boolean }>({ members: [], admin: false })
@@ -191,8 +200,8 @@ function Dictate({ label, onText }: { label: string; onText: (text: string) => v
 }
 
 /** Input that saves when you pause or leave it, and takes teammates' changes only while you're not typing. */
-export function Field({ label, value, onSave, area, type = 'text', placeholder, list, disabled }: {
-  label: string; value: string; onSave: (v: string) => void; area?: boolean; type?: string; placeholder?: string; list?: string; disabled?: boolean
+export function Field({ label, value, onSave, area, type = 'text', placeholder, list, disabled, onLeave }: {
+  label: string; value: string; onSave: (v: string) => void; area?: boolean; type?: string; placeholder?: string; list?: string; disabled?: boolean; /** Save only on leaving the field, so half-typed names aren't remembered. */ onLeave?: boolean
 }) {
   const [v, setV] = useState(value)
   const focused = useRef(false), timer = useRef(0), pending = useRef<string | null>(null), save = useRef(onSave)
@@ -205,7 +214,7 @@ export function Field({ label, value, onSave, area, type = 'text', placeholder, 
   const change = (next: string) => {
     latest.current = next
     setV(next); pending.current = next
-    clearTimeout(timer.current); timer.current = window.setTimeout(flush, 700)
+    clearTimeout(timer.current); if (!onLeave) timer.current = window.setTimeout(flush, 700)
   }
   const props = {
     value: v, placeholder, disabled, 'aria-label': label,
@@ -216,9 +225,9 @@ export function Field({ label, value, onSave, area, type = 'text', placeholder, 
   return <label className={area ? 'field wide' : 'field'}><span>{label}</span>{area ? <><textarea rows={2} {...props} />{!disabled && <Dictate label={label} onText={text => change([latest.current.trimEnd(), text].filter(Boolean).join(' '))} />}</> : <input type={type} list={list} {...props} />}</label>
 }
 
-export function Add({ placeholder, onAdd }: { placeholder: string; onAdd: (v: string) => Promise<boolean> }) {
+export function Add({ placeholder, onAdd, optional }: { placeholder: string; optional?: boolean; onAdd: (v: string) => Promise<boolean> }) {
   const [v, setV] = useState('')
-  return <form className="add" onSubmit={async e => { e.preventDefault(); const t = v.trim(); if (t && await onAdd(t)) setV('') }}>
+  return <form className="add" onSubmit={async e => { e.preventDefault(); const t = v.trim(); if ((t || optional) && await onAdd(t)) setV('') }}>
     <input value={v} onChange={e => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} /><button>Add</button>
   </form>
 }
@@ -245,7 +254,7 @@ export function TaskRow({ t, plan, jobName, summary, time, card }: { t: Task; pl
     {t.kind === 'todo' && t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} minutes={t.duration_minutes} start={t.start_time} disabled={locked} onChange={extra_blocks => set({ extra_blocks })} />}
   </>
   // A summary reads as plain text; only admins can open the editor from it.
-  const facts = [['Job', jobName], ['When', when(t) && `${late ? 'Overdue: ' : ''}${when(t)}`], ['Assigned to', people || shown(members, t.internal)], ['Trade or PM', t.assignee], ['Notes', t.note]]
+  const facts = [['Job', jobName], ['When', when(t) && `${late ? 'Overdue: ' : ''}${when(t)}`], ['Assigned to', people || shown(members, t.internal)], ['Subcontractor', t.assignee], ['Notes', t.note]]
   return <div className="task">
     <div className="line">
       <input type="checkbox" checked={!!t.done_at} aria-label={`Done: ${t.title}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
@@ -279,7 +288,7 @@ export function TaskRow({ t, plan, jobName, summary, time, card }: { t: Task; pl
       {!locked && <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />}
       {scheduling}
       {!locked && <>
-        <Field label="Trade or PM" value={t.assignee} list="trades" onSave={assignee => set({ assignee })} />
+        <Field label="Subcontractor" value={t.assignee} list="subcontractors" onLeave onSave={assignee => set({ assignee: assignee.trim() })} />
         {t.internal && <Field label="Name from the sheet" value={t.internal} onSave={internal => set({ internal })} />}
         <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
         <button className="danger" onClick={() => confirm(`Delete "${t.title}"?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>

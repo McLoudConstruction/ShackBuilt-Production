@@ -15,13 +15,13 @@ function Items({ title, items, onChange }: { title: string; items: Item[]; onCha
   return <><h3>{title}</h3>
     {items.map((x, i) => <div className="grid row" key={i}>
       <Text label="Item" value={x.title} onChange={title => set(i, { title })} />
-      <Text label="Trade" value={x.trade} onChange={trade => set(i, { trade })} />
+      <Text label="Subcontractor" value={x.subcontractor} onChange={subcontractor => set(i, { subcontractor })} />
       <Text label="Assigned" value={x.who} onChange={who => set(i, { who })} />
       <Text area label="Notes" value={x.note} onChange={note => set(i, { note })} />
       <label className="check"><input type="checkbox" checked={x.done} onChange={e => set(i, { done: e.target.checked })} />Done</label>
       <button className="danger" onClick={() => onChange(items.filter((_, n) => n !== i))}>Remove</button>
     </div>)}
-    <button className="link" onClick={() => onChange([...items, { title: '', trade: '', who: '', note: '', done: false }])}>+ Add line</button>
+    <button className="link" onClick={() => onChange([...items, { title: '', subcontractor: '', who: '', note: '', done: false }])}>+ Add line</button>
   </>
 }
 

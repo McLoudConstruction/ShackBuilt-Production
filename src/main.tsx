@@ -2,7 +2,7 @@ import { StrictMode, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Session } from '@supabase/supabase-js'
 import { db, run, useData } from './db'
-import { displayName } from './logic'
+import { displayName, subcontractorNames } from './logic'
 import { AcceptInvite, inviteCode } from './Invite'
 import { Dashboard } from './Dashboard'
 import { JobDetail, JobList } from './Jobs'
@@ -14,8 +14,6 @@ import { NavMenu } from './NavMenu'
 import { Tasks } from './Tasks'
 import { Me, Team } from './ui'
 import './style.css'
-
-const TRADES = ['Carpentry', 'Concrete', 'Drywall', 'Electrical', 'Flooring', 'HVAC', 'Insulation', 'Painting', 'Plumbing', 'Roofing', 'Siding', 'Tile']
 
 function SignIn() {
   const [msg, setMsg] = useState('')
@@ -56,12 +54,12 @@ function App({ email }: { email: string }) {
     ]} />}</div>
     <main>
     {tab === 'meeting' && <div className="exit"><button onClick={() => go('dashboard')}>✕ Exit meeting</button></div>}
-    <datalist id="trades">{(data.vendors.length ? [...new Set(data.vendors.map(v => v.name))] : TRADES).map(t => <option key={t} value={t} />)}</datalist>
+    <datalist id="subcontractors">{subcontractorNames(data).map(n => <option key={n} value={n} />)}</datalist>
     <datalist id="jobnames">{data.jobs.map(j => <option key={j.id} value={j.name} />)}</datalist>
     {tab === 'dashboard' && <Dashboard data={data} email={email} openJob={openJob} openMeeting={() => go('meeting')} openTasks={() => go('tasks')} />}
     {tab === 'schedule' && <Schedule data={data} email={email} />}
     {tab === 'meeting' && <Meeting data={data} openJob={openJob} />}
-    {tab === 'jobs' && (job ? <JobDetail key={job.id} data={data} job={job} back={() => fromMeeting ? go('meeting') : setJobId('')} backLabel={fromMeeting ? 'Back to meeting' : undefined} /> : <JobList data={data} open={openJob} />)}
+    {tab === 'jobs' && (job ? <JobDetail key={job.id} data={data} job={job} email={email} back={() => fromMeeting ? go('meeting') : setJobId('')} backLabel={fromMeeting ? 'Back to meeting' : undefined} /> : <JobList data={data} open={openJob} />)}
     {tab === 'tasks' && <Tasks data={data} back={() => go('dashboard')} />}
     {tab === 'settings' && <Settings members={data.members} email={email} />}
   </main>

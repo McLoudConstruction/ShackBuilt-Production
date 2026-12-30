@@ -18,13 +18,13 @@ const filled = (v = '') => /^_*$/.test(v.trim()) ? '' : v.trim()
 const join = (a: string, b: string, gap = ' ') => a ? a + gap + b : b
 const open = (s: string) => s.split('(').length > s.split(')').length
 
-/** Splits "Title (Assigned: X; Internal: Y)". Newer sheets label the trade "Trade/PM". */
+/** Splits "Title (Assigned: X; Internal: Y)". Newer sheets label the subcontractor "Subcontractor"; earlier ones "Trade/PM". */
 function item(raw: string, done: boolean, note: string): Item {
-  const m = raw.match(/^(.*?)\s*\(((?:Trade\/PM|Assigned|Internal|Scheduled): .*)\)$/)
+  const m = raw.match(/^(.*?)\s*\(((?:Subcontractor|Trade\/PM|Assigned|Internal|Scheduled): .*)\)$/)
   const tags: Record<string, string> = {}
   for (const part of m?.[2].split('; ') ?? []) { const i = part.indexOf(': '); if (i > 0) tags[part.slice(0, i)] = part.slice(i + 2) }
-  const newer = 'Trade/PM' in tags
-  return { title: m ? m[1] : raw, trade: (newer ? tags['Trade/PM'] : tags.Assigned) ?? '', who: (newer && tags.Assigned) || tags.Internal || '', note, done }
+  const sub = tags.Subcontractor ?? tags['Trade/PM'], newer = sub !== undefined
+  return { title: m ? m[1] : raw, subcontractor: (newer ? sub : tags.Assigned) ?? '', who: (newer && tags.Assigned) || tags.Internal || '', note, done }
 }
 
 /** Reads the app's own production meeting sheet. Returns null for any other document. */

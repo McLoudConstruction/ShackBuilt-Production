@@ -22,14 +22,14 @@ test('reads a meeting sheet', () => {
   const [j] = m.jobs
   assert.deepEqual([j.name, j.pm, j.target_date, j.notes], ['Smith', 'Pat', '', 'On track.'])
   assert.deepEqual(j.completed.map(x => [x.title, x.done]), [['Demo', true]])
-  assert.deepEqual(j.upcoming[0], { title: 'A long item that wraps', trade: 'Acme Drywall', who: 'Sam', note: 'Bring lifts.', done: false })
+  assert.deepEqual(j.upcoming[0], { title: 'A long item that wraps', subcontractor: 'Acme Drywall', who: 'Sam', note: 'Bring lifts.', done: false })
   assert.equal(j.upcoming[1].title, 'Tape')
   assert.equal(m.notes, 'Order doors')
 })
 
 test('rejects other documents', () => assert.equal(parseSheet(page([[700, 10, 'Invoice']])), null))
 
-const item = (title: string, done = false) => ({ title, trade: 'Drywall', who: '', note: '', done })
+const item = (title: string, done = false) => ({ title, subcontractor: 'Drywall', who: '', note: '', done })
 const meeting: Imported = {
   meeting_date: '2026-11-02', attendees: ['A'], notes: '',
   jobs: [{ name: 'Smith', pm: 'Pat', target_date: 'soon', blockers: 'b', notes: 'n', completed: [item('Demo', true)], upcoming: [item('Hang board'), item('Tape'), item(''), item('Prime', true)] }],

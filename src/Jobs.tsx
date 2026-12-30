@@ -3,16 +3,8 @@ import { db, run, type Data, type Job, type Photo, type Task } from './db'
 import { stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
 import { Forms } from './Forms'
 import { AddTodo, DayView, ListView } from './Schedule'
-import { Add, addTask, DateField, Field, TaskRow, Team } from './ui'
-
-/** Downscale before upload: phone photos are large and storage is limited. */
-async function shrink(file: File): Promise<Blob> {
-  const img = await createImageBitmap(file, { imageOrientation: 'from-image' })
-  const k = Math.min(1, 2000 / Math.max(img.width, img.height))
-  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k)
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-  return new Promise((ok, fail) => c.toBlob(b => b ? ok(b) : fail(new Error('encode')), 'image/jpeg', .82))
-}
+import { Checklists } from './Checklists'
+import { Add, addTask, DateField, Field, shrink, TaskRow, Team } from './ui'
 
 function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
   const [urls, setUrls] = useState<Record<string, string>>({})
@@ -115,6 +107,7 @@ const JOB_TABS = {
   assignments: ['Assignments', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],
   schedule: ['Schedule', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   photos: ['Photos', 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'],
+  checklists: ['Checklists', 'M5 4h14v17H5zM9 4V3h6v1M8 11l2 2 3-3M8 17h8'],
   forms: ['Forms', 'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4'],
 }
 
@@ -128,7 +121,7 @@ function MapAddress({ address }: { address: string }) {
   </details>
 }
 
-export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: Data; job: Job; back: () => void; backLabel?: string }) {
+export function JobDetail({ data, job, email, back, backLabel = 'All jobs' }: { data: Data; job: Job; email: string; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
   const photos = data.photos.filter(p => p.job_id === job.id)
@@ -165,6 +158,7 @@ export function JobDetail({ data, job, back, backLabel = 'All jobs' }: { data: D
       </>}
     </>}
     {tab === 'photos' && <Photos jobId={job.id} photos={photos} />}
+    {tab === 'checklists' && <Checklists data={data} jobId={job.id} email={email} />}
     {tab === 'forms' && <Forms job={job} />}
   </>
 }

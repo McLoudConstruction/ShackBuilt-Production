@@ -19,6 +19,9 @@ Make database changes by adding a new migration file; never edit one that has al
 ## Notifications
 In-app and phone push notifications. See `docs/notifications.md`.
 
+## Checklists
+General checklists are on the dashboard; each job has its own Checklists tab. Types (punch list, materials, safety and so on) are listed in `src/logic.ts`. A list is private to its author until switched to Team. Items take before and after photos, and optionally a team member, subcontractor and due date.
+
 ## JobTread
 Open jobs are pulled from JobTread. See `docs/jobtread.md`.
 

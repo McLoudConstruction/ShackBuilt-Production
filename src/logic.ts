@@ -25,6 +25,21 @@ export function withNicknames(members: Member[], meeting: Meeting, s: Snapshot) 
     },
   }
 }
+export const CHECKLIST_KINDS: Record<string, string> = {
+  punch: 'Punch list',
+  precon: 'Pre-construction',
+  materials: 'Materials and orders',
+  permits: 'Permits and inspections',
+  safety: 'Site safety',
+  daily: 'Daily closeout',
+  cleanup: 'Final cleanup',
+  closeout: 'Job closeout and handover',
+  general: 'General to-do',
+}
+
+/** Names typed before, plus JobTread vendors: one of each, ignoring capitals. */
+export const subcontractorNames = (data: { subcontractors: { name: string }[]; vendors: { name: string }[] }) =>
+  [...new Map([...data.vendors, ...data.subcontractors].map(v => [v.name.trim().toLowerCase(), v.name.trim()])).values()].sort((a, b) => a.localeCompare(b))
 const NO_EMAIL = '@no-email.invalid' // .invalid can never receive mail or sign in
 export const hasEmail = (m: Member) => !m.email.endsWith(NO_EMAIL)
 export const placeholderEmail = (id: string) => id + NO_EMAIL

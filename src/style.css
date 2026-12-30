@@ -22,6 +22,7 @@ nav,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-
 .field{display:flex;flex-direction:column;gap:2px;font-size:12px;text-transform:uppercase;color:var(--slate);margin:4px 0}.field>*:not(span){font-size:16px;text-transform:none}
 .add{display:flex;gap:8px;margin:8px 0}
 .task{border-top:1px solid var(--line);padding:6px 0}.line{display:flex;gap:10px;align-items:center}.line input{width:22px;height:22px;flex:none}.line span{flex:1;overflow-wrap:anywhere}
+.line img.thumb{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none}
 .done{text-decoration:line-through;color:#636a72}
 .assignments{display:none}
 .card{display:flex;flex-direction:column;width:100%;text-align:left;color:var(--ink);border-left:4px solid var(--slate)}
@@ -82,7 +83,7 @@ html:has(dialog[open]){overflow:hidden}
 .address{position:relative}.address summary{list-style:none;cursor:pointer;color:var(--slate);text-decoration:underline;padding:6px 0;overflow-wrap:anywhere}.address summary::-webkit-details-marker{display:none}
 .address>div{position:absolute;z-index:3;left:0;min-width:200px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.15);overflow:hidden}
 .address a{display:block;padding:13px 16px;color:var(--ink);text-decoration:none}.address a+a{border-top:1px solid var(--line)}
-.subnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px}
+.subnav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px}
 .subnav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;border:0;border-radius:7px;background:none;padding:8px 0 6px;font-size:11px;white-space:nowrap}
 .subnav button[aria-current]{background:var(--slate);color:#fff;font-weight:600}
 .add-contact{justify-self:start;align-self:end;padding:6px 0}
@@ -122,7 +123,7 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
   .scroller{height:max(360px,72dvh)}
   .daysplit{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;align-items:start}
   .ahead{display:block;max-height:calc(72dvh + 90px);overflow-y:auto}.ahead h3{margin:0 0 8px}.ahead h3:not(:first-child){margin-top:14px}.ahead h4{margin:8px 0 4px;font-size:13px;color:#636a72}.ahead>div{display:block}.ahead section{margin-bottom:8px}
-  .subnav button{font-size:14px}
+  .subnav{grid-template-columns:repeat(6,minmax(0,1fr))}.subnav button{font-size:14px}
   /* Six job boxes fill the screen: two across upright, three across sideways. */
   .cards.jobcards{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max(240px,calc((100dvh - 250px) / 3));gap:12px}
   .jobcards>.card{margin:0;min-height:0;overflow:hidden;justify-content:flex-start}.jobcards>.card>strong{font-size:18px}

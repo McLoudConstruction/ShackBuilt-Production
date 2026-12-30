@@ -1,6 +1,6 @@
 import type { Data, Job, Snapshot, Task } from './db'
 
-export type Item = { title: string; trade: string; who: string; note: string; done: boolean }
+export type Item = { title: string; subcontractor: string; who: string; note: string; done: boolean }
 export type ImportedJob = { name: string; pm: string; target_date: string; blockers: string; notes: string; completed: Item[]; upcoming: Item[] }
 export type ImportedEvent = { section: 'kick' | 'meet'; job: string; pm: string; date: string; details: string; notes: string }
 export type Imported = { meeting_date: string; lead?: string; attendees: string[]; notes: string; jobs: ImportedJob[]; events: ImportedEvent[] }
@@ -27,7 +27,7 @@ export function toSnapshot(m: Imported, jobIds: string[], meetingId: string, new
     imported: true,
     jobs: m.jobs.map((j, i) => {
       const id = jobIds[i] || newId()
-      const task = (x: Item): Task => ({ id: newId(), job_id: id, kind: 'weekly', title: x.title, note: x.note, assignee: x.trade, internal: '', done_at: x.done ? done : null, assigned_to: null, scheduled_date: null, who: x.who || undefined })
+      const task = (x: Item): Task => ({ id: newId(), job_id: id, kind: 'weekly', title: x.title, note: x.note, assignee: x.subcontractor, internal: '', done_at: x.done ? done : null, assigned_to: null, scheduled_date: null, who: x.who || undefined })
       return {
         id, name: j.name, client: '', contact_name: null, contact_name_2: '', address: '', pm: j.pm, status: 'active', kickoff_date: null,
         target_date: isDate(j.target_date) ? j.target_date : null, info: '', blockers: j.blockers,
@@ -50,7 +50,7 @@ export function carryOver(m: Imported, jobIds: string[], data: Data) {
       const title = x.title.trim()
       if (!title || x.done) continue
       if (data.tasks.some(t => t.job_id === job_id && !t.done_at && same(t.title, title)) || rows.some(r => r.job_id === job_id && same(r.title, title))) continue
-      rows.push({ job_id, kind: 'todo', title, note: x.note, assignee: x.trade, internal: x.who })
+      rows.push({ job_id, kind: 'todo', title, note: x.note, assignee: x.subcontractor, internal: x.who })
     }
   })
   return rows

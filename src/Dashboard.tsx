@@ -1,5 +1,6 @@
 import { db, run, type Data } from './db'
 import { byDate, fmt, isOn, kickingOff, shown, stage, today } from './logic'
+import { Checklists } from './Checklists'
 import { AddTodo } from './Schedule'
 import { TaskRow } from './ui'
 
@@ -28,6 +29,7 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks }: { da
       <button className="link" onClick={openTasks}>All tasks ({openCount} open) ›</button>
     </section>
     <div className="side">
+    <Checklists data={data} jobId={null} email={email} />
     <section><h2>Active projects <small>{active.length}</small></h2>
       {!active.length && <p className="muted">No active projects.</p>}
       {active.map(j => <button key={j.id} className="item" onClick={() => openJob(j.id)}>
