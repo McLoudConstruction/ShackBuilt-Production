@@ -1,6 +1,12 @@
 import type { Data, Job, Member, Meeting, Snapshot, Task } from './db'
 
 export const displayName = (m: Member) => m.nickname || m.name || m.email.split('@')[0]
+/** Who added an item. Someone since removed from the team still shows by the start of their email. */
+export const addedBy = (members: Member[], email: string | null | undefined) => {
+  if (!email) return ''
+  const m = members.find(m => m.email === email)
+  return `Added by ${m ? displayName(m) : email.split('@')[0]}`
+}
 /** A typed name (PM, attendee, name from a sheet) as the person's nickname, if they have one. Handles "A & B". */
 export function shown(members: Member[], text: string) {
   return text.split(/(\s*[&,/]\s*)/).map(part => members.find(m => m.nickname && m.name.trim().toLowerCase() === part.trim().toLowerCase())?.nickname ?? part).join('')

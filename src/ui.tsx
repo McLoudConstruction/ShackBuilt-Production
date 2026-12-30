@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
-import { after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
+import { addedBy, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 /** The person logged in. */
 export const Me = createContext<{ name: string }>({ name: '' })
@@ -232,6 +232,7 @@ export function TaskRow({ t, plan, jobName, summary, time, card }: { t: Task; pl
   const people = peopleOn(members, t).map(displayName).join(' & ')
   const who = [t.assignee, people, shown(members, t.internal)].filter(Boolean).join(' / ')
   const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
+  const added = addedBy(members, t.created_by)
   const scheduling = <>
     <MemberPicker label="Assigned to" value={assignees(t)} disabled={locked} onChange={v => set(assignment(v))} />
     <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => {
@@ -253,18 +254,21 @@ export function TaskRow({ t, plan, jobName, summary, time, card }: { t: Task; pl
         <span className={t.done_at ? 'done' : ''}>{t.title}</span>
         <small>{[jobName, who].filter(Boolean).join(' · ')}{time && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time}</span>}</small>
         {t.note && <small className="pre">{t.note}</small>}
+        {added && <small className="added">{added}</small>}
       </button> : <span className={t.done_at ? 'done' : ''}>{t.title}
         {!summary && <>
           <small> {[jobName, who].filter(Boolean).join(' · ')}</small>
           {/* Under a date header only that day's time is shown. */}
           {(time ?? when(t)) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time ?? when(t)}</small>}
         </>}
+        {!summary && added && <small className="added">{added}</small>}
       </span>}
       {!summary && !card && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}
     </div>
     {summary && <div className="facts">
       {!more && <p className="muted">{jobName}{when(t) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</span>}</p>}
       {more && facts.map(([label, value]) => value && <p key={label}><strong>{label}:</strong> <span className={label === 'When' && late ? 'late' : ''}>{value}</span></p>)}
+      {added && <p><small className="added">{added}</small></p>}
       <div className="actions">
         <button className="small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Less ▴' : 'More ▾'}</button>
         {admin && <button className="small" onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit'}</button>}

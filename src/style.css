@@ -31,6 +31,7 @@ button.title{border:0;padding:0;font-weight:700;font-size:18px;text-align:left}
 .signin{max-width:360px;margin:10vh auto;display:flex;flex-direction:column;gap:8px}.signin img{width:100%}
 .error{position:sticky;top:0;z-index:2;background:var(--rust);color:#fff;padding:10px}
 .pre{white-space:pre-wrap}
+small.added{display:block;font-size:11px}
 .listview .task{border-top:0}
 .listview section{padding:0}.listview .task{padding:0}.listview .line{gap:0;align-items:stretch}.listview .line input{align-self:center;margin:0 12px 0 14px}.listview .task>.grid{padding:0 14px 14px}
 .listview .line .open{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:14px 14px 14px 0;border:0;background:none;color:var(--ink);text-align:left;overflow-wrap:anywhere}.listview .open small{color:#636a72}
