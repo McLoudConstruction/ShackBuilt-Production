@@ -10,8 +10,8 @@ export type ExtraBlock = { date: string | null; start: string | null; minutes: n
 export type Meeting = { id: string; meeting_date: string; lead: string; attendees: string; notes: string; job_notes: Record<string, string>; closed_at: string | null; snapshot: Snapshot | null }
 export type Ev = { id: string; meeting_id: string; section: 'kick' | 'meet'; job: string; pm: string; event_date: string | null; details: string; notes: string }
 export type Photo = { id: string; job_id: string; path: string; caption: string; created_at: string }
-export type Member = { email: string; name: string; role: 'admin' | 'member'; color?: string; nickname?: string }
-export type Notice = { id: string; recipient: string; task_id: string | null; kind: 'assigned' | 'rescheduled'; title: string; body: string; created_at: string; read_at: string | null }
+export type Member = { email: string; name: string; role: 'admin' | 'member'; color?: string; nickname?: string; checklist_alerts?: boolean }
+export type Notice = { id: string; recipient: string; task_id: string | null; kind: 'assigned' | 'rescheduled' | 'checked' | 'completed'; list_id?: string | null; item_id?: string | null; title: string; body: string; created_at: string; read_at: string | null }
 export type JobForm = { id: string; job_id: string; kind: FormKind; form_date: string; filled_by: string; filled_by_name: string; checks: Record<string, boolean>; answers: Record<string, string>; signatures: Record<string, { image: string; name: string; at: string }>; created_at: string; saved_at: string | null; updated_at: string }
 export type Checklist = { id: string; job_id: string | null; kind: string; title: string; shared: boolean; created_by: string; created_at: string }
 export type ChecklistItem = { id: string; list_id: string; title: string; note: string; assigned_to: string | null; subcontractor: string; due_date: string | null; done_at: string | null; created_at: string }
@@ -35,7 +35,10 @@ export function useData() {
   const [data, setData] = useState<Data | null>(null)
   const load = useCallback(async () => {
     const names = Object.keys(order) as Table[]
-    const res = await Promise.all(names.map(t => db.from(t).select('*').order(order[t])))
+    const res = await Promise.all(names.map(t => t === 'notifications'
+      // Newest first and capped, so a long history never crowds out new ones.
+      ? db.from(t).select('*').order(order[t], { ascending: false }).limit(200)
+      : db.from(t).select('*').order(order[t])))
     // PGRST205: a new table the database doesn't have yet, while a deploy is still running.
     const bad = res.find(r => r.error && r.error.code !== 'PGRST205')
     if (bad) return window.dispatchEvent(new CustomEvent('db-error', { detail: bad.error!.message }))

@@ -3,7 +3,7 @@ import { db, run, type Data, type Job, type Photo, type Task } from './db'
 import { stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
 import { Forms } from './Forms'
 import { AddTodo, DayView, ListView } from './Schedule'
-import { Checklists } from './Checklists'
+import { Checklists, type Focus } from './Checklists'
 import { Add, addTask, DateField, Field, shrink, TaskRow, Team } from './ui'
 
 function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
@@ -121,12 +121,12 @@ function MapAddress({ address }: { address: string }) {
   </details>
 }
 
-export function JobDetail({ data, job, email, back, backLabel = 'All jobs' }: { data: Data; job: Job; email: string; back: () => void; backLabel?: string }) {
+export function JobDetail({ data, job, email, focus, clearFocus, back, backLabel = 'All jobs' }: { data: Data; job: Job; email: string; focus: Focus | null; clearFocus: () => void; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
   const photos = data.photos.filter(p => p.job_id === job.id)
   const { admin } = useContext(Team)
-  const [tab, setTab] = useState<keyof typeof JOB_TABS>('details')
+  const [tab, setTab] = useState<keyof typeof JOB_TABS>(focus ? 'checklists' : 'details')
   const [day, setDay] = useState(today)
   const [view, setView] = useState<'day' | 'list'>('day')
   const [showDone, setShowDone] = useState(false)
@@ -136,7 +136,7 @@ export function JobDetail({ data, job, email, back, backLabel = 'All jobs' }: { 
       {job.address.trim() && <MapAddress key={job.id} address={job.address.trim()} />}
       {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
     </div>
-    <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>
+    <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => { setTab(t); clearFocus() }}>
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={JOB_TABS[t][1]} /></svg>{JOB_TABS[t][0]}</button>)}</nav>
     {tab === 'details' && <>
       <JobDetails job={job} set={set} />
@@ -158,7 +158,7 @@ export function JobDetail({ data, job, email, back, backLabel = 'All jobs' }: { 
       </>}
     </>}
     {tab === 'photos' && <Photos jobId={job.id} photos={photos} />}
-    {tab === 'checklists' && <Checklists data={data} jobId={job.id} email={email} />}
+    {tab === 'checklists' && <Checklists data={data} jobId={job.id} email={email} focus={focus} />}
     {tab === 'forms' && <Forms job={job} />}
   </>
 }

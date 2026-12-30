@@ -1,9 +1,11 @@
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ChecklistItem, type Checklist, type ChecklistPhoto } from './db'
 import { CHECKLIST_KINDS, displayName, fmt, today } from './logic'
 import { Add, DateField, Field, Me, shrink, Team } from './ui'
 
 const BUCKET = 'checklist-photos'
+
+export type Focus = { listId: string; itemId: string }
 
 /** Uploads photos to one item. Returns how many failed. */
 async function addPhotos(itemId: string, files: File[], after: boolean) {
@@ -48,15 +50,17 @@ function Thumbs({ label, photos, urls }: { label: string; photos: ChecklistPhoto
   </figure>)}</div></div>
 }
 
-function Item({ item, photos, urls, start }: { item: ChecklistItem; photos: ChecklistPhoto[]; urls: Record<string, string>; start: boolean }) {
+function Item({ item, photos, urls, start, waiting }: { item: ChecklistItem; photos: ChecklistPhoto[]; urls: Record<string, string>; start: boolean; /** Assigned on a list only its author can see. */ waiting: boolean }) {
   const [open, setOpen] = useState(start)
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (start) row.current?.scrollIntoView({ block: 'center' }) }, [])
   const { members } = useContext(Team)
   const set = (patch: Partial<ChecklistItem>) => run(db.from('checklist_items').update(patch).eq('id', item.id))
   const person = members.find(m => m.email === item.assigned_to)
   const before = photos.filter(p => !p.after), after = photos.filter(p => p.after)
   const late = !item.done_at && !!item.due_date && item.due_date < today()
   const name = item.title || 'Untitled item'
-  return <div className="task">
+  return <div className="task" ref={row}>
     <div className="line">
       <input type="checkbox" checked={!!item.done_at} aria-label={`Done: ${name}`} onChange={e => set({ done_at: e.target.checked ? new Date().toISOString() : null })} />
       {!!before.length && urls[before[0].path] && <img className="thumb" src={urls[before[0].path]} alt="" />}
@@ -71,6 +75,7 @@ function Item({ item, photos, urls, start }: { item: ChecklistItem; photos: Chec
       <Field label="Item" value={item.title} onSave={title => set({ title })} />
       <label className="field"><span>Assigned to</span><select value={item.assigned_to ?? ''} onChange={e => set({ assigned_to: e.target.value || null })}>
         <option value="">No one</option>{members.map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}</select></label>
+      {waiting && <p className="muted wide">They'll see it and be notified when this list is shared with the team.</p>}
       <Field label="Subcontractor" value={item.subcontractor} list="subcontractors" onLeave onSave={subcontractor => set({ subcontractor: subcontractor.trim() })} />
       <DateField label="Due date" value={item.due_date} onSave={due_date => set({ due_date })} />
       <Field area label="Notes" value={item.note} onSave={note => set({ note })} />
@@ -90,9 +95,9 @@ function KindSelect({ value, onChange }: { value: string; onChange: (v: string) 
     {Object.entries(CHECKLIST_KINDS).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select></label>
 }
 
-function List({ list, data, email, back }: { list: Checklist; data: Data; email: string; back: () => void }) {
+function List({ list, data, email, back, start }: { list: Checklist; data: Data; email: string; back: () => void; start: string }) {
   const { admin } = useContext(Team)
-  const [added, setAdded] = useState('')
+  const [added, setAdded] = useState(start)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const items = data.checklist_items.filter(i => i.list_id === list.id)
   const ids = new Set(items.map(i => i.id))
@@ -113,7 +118,7 @@ function List({ list, data, email, back }: { list: Checklist; data: Data; email:
     {mine ? <div className="tabs" role="group" aria-label="Who can see this list">
       {([[false, 'Just me'], [true, 'Team']] as const).map(([shared, label]) => <button key={label} className={list.shared === shared ? 'primary' : ''} aria-pressed={list.shared === shared} onClick={() => set({ shared })}>{label}</button>)}
     </div> : <p className="muted">Shared with the team</p>}
-    {items.map(i => <Item key={i.id} item={i} start={i.id === added} urls={urls} photos={photos.filter(p => p.item_id === i.id)} />)}
+    {items.map(i => <Item key={i.id} item={i} start={i.id === added} waiting={!list.shared && !!i.assigned_to && i.assigned_to !== email} urls={urls} photos={photos.filter(p => p.item_id === i.id)} />)}
     <Add placeholder="Add an item" onAdd={title => insert(title)} />
     <PhotoInput label="New item from photo" onFiles={async files => {
       const id = crypto.randomUUID()
@@ -126,14 +131,15 @@ function List({ list, data, email, back }: { list: Checklist; data: Data; email:
 }
 
 /** A job's checklists, or with no job, the general ones. */
-export function Checklists({ data, jobId, email }: { data: Data; jobId: string | null; email: string }) {
-  const [listId, setListId] = useState('')
+export function Checklists({ data, jobId, email, focus }: { data: Data; jobId: string | null; email: string; /** Opens here, from My work or a notification. */ focus?: Focus | null }) {
+  const [listId, setListId] = useState(focus?.listId ?? '')
+  const [itemId, setItemId] = useState(focus?.itemId ?? '')
   const [kind, setKind] = useState('punch')
   const [shared, setShared] = useState(false)
   const me = useContext(Me)
   const lists = data.checklists.filter(l => l.job_id === jobId)
   const open = lists.find(l => l.id === listId)
-  if (open) return <List key={open.id} list={open} data={data} email={email} back={() => setListId('')} />
+  if (open) return <List key={open.id} list={open} data={data} email={email} start={itemId} back={() => { setListId(''); setItemId('') }} />
   const author = (l: Checklist) => {
     if (l.created_by === email) return me.name
     const m = data.members.find(m => m.email === l.created_by)

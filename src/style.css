@@ -23,6 +23,11 @@ nav,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-
 .add{display:flex;gap:8px;margin:8px 0}
 .task{border-top:1px solid var(--line);padding:6px 0}.line{display:flex;gap:10px;align-items:center}.line input{width:22px;height:22px;flex:none}.line span{flex:1;overflow-wrap:anywhere}
 .line img.thumb{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none}
+.headbuttons{display:flex;gap:8px;flex:none}
+.navmenu .menu.notices{width:min(340px,calc(100vw - 24px));max-height:70dvh;overflow-y:auto;right:-52px;padding:8px}.notices p{margin:6px}
+.navmenu .menu.notices button.item{border-top:1px solid var(--line);border-radius:0;margin:0;padding:10px 6px;flex:none}.navmenu .menu.notices button.item.unread{background:#eef5ee}
+.tag{font-style:normal;font-size:11px;font-weight:600;text-transform:uppercase;color:var(--slate);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:6px;white-space:nowrap}
+.line .jump{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;border:0;background:none;color:var(--ink);padding:2px 0;overflow-wrap:anywhere}.line .jump span{flex:none}
 .done{text-decoration:line-through;color:#636a72}
 .assignments{display:none}
 .card{display:flex;flex-direction:column;width:100%;text-align:left;color:var(--ink);border-left:4px solid var(--slate)}

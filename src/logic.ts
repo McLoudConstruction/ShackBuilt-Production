@@ -25,6 +25,8 @@ export function withNicknames(members: Member[], meeting: Meeting, s: Snapshot) 
     },
   }
 }
+export const noticeLabel = (kind: string) => ({ assigned: 'Assigned to you', rescheduled: 'Date changed', checked: 'Checked off', completed: 'Checklist completed' })[kind] ?? 'Notice'
+
 export const CHECKLIST_KINDS: Record<string, string> = {
   punch: 'Punch list',
   precon: 'Pre-construction',

@@ -232,7 +232,7 @@ export function Add({ placeholder, onAdd, optional }: { placeholder: string; opt
   </form>
 }
 
-export function TaskRow({ t, plan, jobName, summary, time, card }: { t: Task; plan?: boolean; jobName?: string; summary?: boolean; time?: string; card?: boolean }) {
+export function TaskRow({ t, plan, jobName, summary, time, card, tag }: { t: Task; tag?: string; plan?: boolean; jobName?: string; summary?: boolean; time?: string; card?: boolean }) {
   const [open, setOpen] = useState(false)
   const [more, setMore] = useState(false)
   const { members, admin } = useContext(Team)
@@ -275,7 +275,8 @@ export function TaskRow({ t, plan, jobName, summary, time, card }: { t: Task; pl
       {!summary && !card && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}
     </div>
     {summary && <div className="facts">
-      {!more && <p className="muted">{jobName}{when(t) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</span>}</p>}
+      {!more && <p className="muted">{tag && <em className="tag">{tag}</em>}{jobName}{when(t) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</span>}</p>}
+      {more && tag && <p><em className="tag">{tag}</em></p>}
       {more && facts.map(([label, value]) => value && <p key={label}><strong>{label}:</strong> <span className={label === 'When' && late ? 'late' : ''}>{value}</span></p>)}
       {added && <p><small className="added">{added}</small></p>}
       <div className="actions">

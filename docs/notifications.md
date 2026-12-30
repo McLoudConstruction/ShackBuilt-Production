@@ -8,6 +8,14 @@
 Nothing needs configuring: the push keys are generated on first use and kept in `push_config`, which only the server can read.
 `push_config.function_url` holds this project's function address; change it if the app moves to another Supabase project.
 
+## Checklists
+Only shared lists notify, and nobody is told about their own change.
+- Item assigned: the assignee, in app and phone.
+- Item checked off: people with "Gets checklist alerts" (Settings > Team), in app only.
+- List completed: the same people, in app and phone.
+
+Tapping a notification opens the list at that item.
+
 ## Turning it on (each person, each device)
 - **iPhone or iPad (iOS 16.4+):** open the app in Safari, Share, **Add to Home Screen**, open it from that icon, then Settings > Turn on notifications.
 - **Android or computer:** Settings > Turn on notifications.
