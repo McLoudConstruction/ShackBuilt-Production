@@ -225,10 +225,10 @@ export function Field({ label, value, onSave, area, type = 'text', placeholder, 
   return <label className={area ? 'field wide' : 'field'}><span>{label}</span>{area ? <><textarea rows={2} {...props} />{!disabled && <Dictate label={label} onText={text => change([latest.current.trimEnd(), text].filter(Boolean).join(' '))} />}</> : <input type={type} list={list} {...props} />}</label>
 }
 
-export function Add({ placeholder, onAdd, optional }: { placeholder: string; optional?: boolean; onAdd: (v: string) => Promise<boolean> }) {
+export function Add({ placeholder, onAdd, optional, button = 'Add' }: { placeholder: string; optional?: boolean; button?: string; onAdd: (v: string) => Promise<boolean> }) {
   const [v, setV] = useState('')
   return <form className="add" onSubmit={async e => { e.preventDefault(); const t = v.trim(); if ((t || optional) && await onAdd(t)) setV('') }}>
-    <input value={v} onChange={e => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} /><button>Add</button>
+    <input value={v} onChange={e => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} /><button>{button}</button>
   </form>
 }
 

@@ -119,7 +119,7 @@ function List({ list, data, email, back, start }: { list: Checklist; data: Data;
       {([[false, 'Just me'], [true, 'Team']] as const).map(([shared, label]) => <button key={label} className={list.shared === shared ? 'primary' : ''} aria-pressed={list.shared === shared} onClick={() => set({ shared })}>{label}</button>)}
     </div> : <p className="muted">Shared with the team</p>}
     {items.map(i => <Item key={i.id} item={i} start={i.id === added} waiting={!list.shared && !!i.assigned_to && i.assigned_to !== email} urls={urls} photos={photos.filter(p => p.item_id === i.id)} />)}
-    <Add placeholder="Add an item" onAdd={title => insert(title)} />
+    <Add placeholder="Add an item" button="Add item" onAdd={title => insert(title)} />
     <PhotoInput label="New item from photo" onFiles={async files => {
       const id = crypto.randomUUID()
       setAdded(id) // opens the new item so it can be named
@@ -135,7 +135,7 @@ export function Checklists({ data, jobId, email, focus }: { data: Data; jobId: s
   const [listId, setListId] = useState(focus?.listId ?? '')
   const [itemId, setItemId] = useState(focus?.itemId ?? '')
   const [kind, setKind] = useState('punch')
-  const [shared, setShared] = useState(false)
+  const [shared, setShared] = useState(true)
   const me = useContext(Me)
   const lists = data.checklists.filter(l => l.job_id === jobId)
   const open = lists.find(l => l.id === listId)
@@ -155,10 +155,10 @@ export function Checklists({ data, jobId, email, focus }: { data: Data; jobId: s
       </button>
     })}
     <KindSelect value={kind} onChange={setKind} />
-    <Add placeholder="Name (optional)" optional onAdd={async name => {
+    <Add placeholder="Name (optional)" optional button="Create list" onAdd={async name => {
       const id = crypto.randomUUID()
       const ok = await run(db.from('checklists').insert({ id, job_id: jobId, kind, title: name || kindName(kind), shared }))
-      if (ok) setListId(id)
+      if (ok) { setListId(id); setShared(true) } // every new list starts out shared
       return ok
     }} />
     <label className="check"><input type="checkbox" checked={shared} onChange={e => setShared(e.target.checked)} />Share the new list with the team</label>
