@@ -1,10 +1,9 @@
 import { db, run, type Data, type Notice } from './db'
 import { fmt, isOn, kickingOff, noticeLabel, shown, stage, today } from './logic'
-import { Checklists, type Focus } from './Checklists'
 import { AddTodo } from './Schedule'
 import { TaskRow } from './ui'
 
-export function Dashboard({ data, email, openJob, openMeeting, openTasks, openList, openNotice, focus, seq }: { data: Data; email: string; openList: (listId: string, itemId: string) => void; openNotice: (n: Notice) => void; focus: Focus | null; seq: number; openJob: (id: string) => void; openMeeting: () => void; openTasks: () => void }) {
+export function Dashboard({ data, email, openJob, openMeeting, openTasks, openList, openNotice, openChecklists }: { data: Data; email: string; openList: (listId: string, itemId: string) => void; openNotice: (n: Notice) => void; openChecklists: () => void; openJob: (id: string) => void; openMeeting: () => void; openTasks: () => void }) {
   const openCount = data.tasks.filter(t => t.kind !== 'todo' && !t.done_at).length
   const active = data.jobs.filter(j => stage(j) === 'active')
   const soon = kickingOff(data)
@@ -19,6 +18,7 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks, openLi
   return <div className="dash">
     <div className="quick">
       <button className="primary" onClick={openMeeting}>Start Meeting</button>
+      <button onClick={openChecklists}>Checklists</button>
       <AddTodo kind="check" jobs={data.jobs} />
     </div>
     {!!unread.length && <section className="news"><h2>New for you</h2>
@@ -49,7 +49,6 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks, openLi
       <button className="link" onClick={openTasks}>All tasks ({openCount} open) ›</button>
     </section>
     <div className="side">
-    <Checklists key={seq} data={data} jobId={null} email={email} focus={focus} />
     <section><h2>Active projects <small>{active.length}</small></h2>
       {!active.length && <p className="muted">No active projects.</p>}
       {active.map(j => <button key={j.id} className="item" onClick={() => openJob(j.id)}>

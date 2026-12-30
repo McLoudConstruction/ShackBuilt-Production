@@ -54,7 +54,7 @@ input[type=date],input[type=time],select{height:42px}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0}
 .item{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0;text-align:left;color:var(--ink)}
 .todo{margin-top:8px}
-.quick{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}.quick>*{width:100%;margin:0}.quick>button{padding:12px}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}.quick>*{margin:0}.quick>button{padding:7px 4px;font-size:14px}.quick>form{grid-column:1/-1;order:1}
 .quick form{background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px}
 .exit{position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0;margin-bottom:4px}
 .dictate{display:flex;gap:8px;align-items:center;text-transform:none}.dictate button{display:flex;border:0;background:none;padding:4px;border-radius:50%}.dictate button[aria-pressed=true]{background:var(--rust);border-color:var(--rust);color:#fff}
@@ -122,7 +122,7 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
   button,.upload,select,input:not([type=checkbox]):not([type=radio]){min-height:44px}
   button.small{min-height:40px;padding:6px 16px}.line input,.check input{width:26px;height:26px}
   .dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}
-  .dash>.quick,.dash>.news{grid-column:1/-1}.dash>.quick{display:grid;grid-template-columns:1fr 1fr;align-items:start}.dash .quick form{grid-column:1/-1}
+  .dash>.quick,.dash>.news{grid-column:1/-1}.dash>.quick{display:flex;flex-wrap:wrap}.dash>.quick>button{padding:7px 18px}.dash>.quick>form{width:100%}
   .cards,.listview>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 12px;align-items:start}
   .cards>.card{align-self:stretch}.listview h3{grid-column:1/-1}.listview section:has(.task>.grid){grid-column:1/-1}
   .scroller{height:max(360px,72dvh)}
