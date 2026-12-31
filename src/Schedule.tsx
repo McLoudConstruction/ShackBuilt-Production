@@ -1,5 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react'
-import { db, run, type Data, type ExtraBlock, type Job, type Task } from './db'
+import { db, run, type Data, type ExtraBlock, type Job, type Member, type Task } from './db'
 import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay } from './logic'
 import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
@@ -52,13 +52,25 @@ function Modal({ label, onClose, children }: { label: string; onClose: () => voi
 }
 
 
-/** A calendar day: untimed assignments on top, the rest on a scrollable hour grid. */
-export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: string; setDay: (d: string) => void; jobName: (t: Task) => string }) {
+/** True while the screen matches, following rotation and window resizing. */
+function useMedia(query: string) {
+  const [match, setMatch] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const m = matchMedia(query), update = () => setMatch(m.matches)
+    update()
+    m.addEventListener('change', update)
+    return () => m.removeEventListener('change', update)
+  }, [query])
+  return match
+}
+
+/** A calendar day: untimed tasks on top, the rest on a scrollable hour grid. With `team`, one such schedule per person, side by side, scrolling together. */
+export function DayView({ items, day, setDay, jobName, team }: { items: Task[]; day: string; setDay: (d: string) => void; jobName: (t: Task) => string; team?: Member[] }) {
   const [openId, setOpenId] = useState('')
   const [now, setNow] = useState(() => new Date())
   const scroller = useRef<HTMLDivElement>(null)
   // Taller hours on iPad and larger, so the working day fills the screen instead of the night.
-  const [HOUR] = useState(() => matchMedia('(min-width: 700px)').matches ? 72 : 36) // pixels
+  const [HOUR] = useState(() => !team && matchMedia('(min-width: 700px)').matches ? 72 : 36) // pixels; side by side looks like the phone
   const { members } = useContext(Team)
   const busy = members.filter(m => items.some(t => isOn(t, m.email)))
   const minute = now.getHours() * 60 + now.getMinutes()
@@ -77,33 +89,44 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   }, [day])
   // One entry per block that lands on this day, carrying that block's time.
   const list = items.flatMap(t => blocksOf(t).filter(b => daysOn(b).includes(day)).map((b, n) => ({ ...t, ...b, key: `${t.id}-${n}` })))
-  const untimed = list.filter(t => !t.start_time && !fullDays(t))
+  const untimed = (of: typeof list) => of.filter(t => !t.start_time && !fullDays(t))
   const open = items.find(t => t.id === openId) // the saved item, not one day's copy of it
   const titled = (t: Task) => t.parent_id && t.assignee ? `${t.title}: ${t.assignee}` : t.title
   // Each line shrinks until its longest unbreakable piece fits the box (see .block in style.css).
   const fit = (chars: number) => ({ '--chars': chars }) as React.CSSProperties
   const longest = (text: string) => fit(Math.max(...text.split(/[\s-]+/).map(w => w.length)))
   // No start time: a one-line bar above the hours. It's on that day, without claiming the whole day.
-  const bars = (t: Task) => {
-    const people = peopleOn(members, t), text = `${jobName(t)}: ${titled(t)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
+  const bars = (t: Task, only?: Member) => {
+    const people = only ? [only] : peopleOn(members, t), text = `${jobName(t)}: ${titled(t)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
     return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`bar${finished(t) ? ' done' : ''}`}
       style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}
       aria-label={m ? `${text}, ${displayName(m)}` : text} title={m ? `${text} · ${displayName(m)}` : text}>{text}</button>)
   }
   // One box per person, side by side; a single plain one when nobody is assigned.
-  const boxes = (t: Task) => {
-    const people = peopleOn(members, t)
+  const boxes = (t: Task, only?: Member) => {
+    const people = only ? [only] : peopleOn(members, t)
     return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`block${finished(t) ? ' done' : ''}`}
       style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}>
       <strong style={longest(jobName(t))}>{jobName(t)}</strong>
       <span style={longest(titled(t))}>{titled(t)}</span>
       {fullDays(t) > 1 && <span style={longest('day of')}>day {daysOn(t).indexOf(day) + 1} of {fullDays(t)}</span>}
       {!!fullDays(t) && <span className="hours" style={fit(WORK_HOURS.length)}>{WORK_HOURS}</span>}
-      {m && <em style={longest(displayName(m))}>{displayName(m)}</em>}
+      {m && !only && <em style={longest(displayName(m))}>{displayName(m)}</em>}
     </button>)
   }
+  const grid = (of: typeof list, only?: Member) => <div className="grid-day" style={{ height: 24 * HOUR }}>
+    {[[0, WORKDAY.start], [WORKDAY.end, DAY]].map(([a, b]) => <div key={a} className="offhours" style={{ top: a / 60 * HOUR, height: (b - a) / 60 * HOUR }} />)}
+    {Array.from({ length: 24 }, (_, h) => <div key={h} className="hour" style={{ top: h * HOUR, height: HOUR }}><span>{h ? clock(`${String(h).padStart(2, '0')}:00`) : ''}</span></div>)}
+    <div className="events">
+      {layout(of).map(b => <div key={b.item.key} className="slot"
+        style={{ top: b.start / 60 * HOUR, height: (b.end - b.start) / 60 * HOUR - 2, left: `${b.col / b.cols * 100}%`, width: `calc(${100 / b.cols}% - 2px)` }}>{boxes(b.item, only)}</div>)}
+    </div>
+    {isToday && <div className="now" style={{ top: minute / 60 * HOUR }} />}
+  </div>
+  const bar = (of: typeof list, only?: Member) => <div>{untimed(of).map(t => <div className="slot" key={t.key}>{bars(t, only)}</div>)}</div>
+  const columns = team?.map(m => ({ m, of: list.filter(t => isOn(t, m.email)) }))
   return <>
-    {!!busy.length && <ul className="legend">{busy.map(m => <li key={m.email}><i style={{ background: colorOf(members, m.email) }} />{displayName(m)}</li>)}</ul>}
+    {!team && !!busy.length && <ul className="legend">{busy.map(m => <li key={m.email}><i style={{ background: colorOf(members, m.email) }} />{displayName(m)}</li>)}</ul>}
     <div className="daybar">
       <button aria-label="Previous day" onClick={() => setDay(addDays(day, -1))}>‹</button>
       <strong>{new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</strong>
@@ -115,22 +138,18 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
       </label>
     </div>
     {open && <section><TaskRow key={open.id} t={open} jobName={jobName(open)} /><button className="link" onClick={() => setOpenId('')}>Hide</button></section>}
-    <div className="calendar">
-      {!!untimed.length && <div className="allday"><small />
-        <div>{untimed.map(t => <div className="slot" key={t.key}>{bars(t)}</div>)}</div>
-      </div>}
+    {columns ? <div className="calendar teamday">
       <div className="scroller" ref={scroller}>
-        <div className="grid-day" style={{ height: 24 * HOUR }}>
-          {[[0, WORKDAY.start], [WORKDAY.end, DAY]].map(([a, b]) => <div key={a} className="offhours" style={{ top: a / 60 * HOUR, height: (b - a) / 60 * HOUR }} />)}
-          {Array.from({ length: 24 }, (_, h) => <div key={h} className="hour" style={{ top: h * HOUR, height: HOUR }}><span>{h ? clock(`${String(h).padStart(2, '0')}:00`) : ''}</span></div>)}
-          <div className="events">
-            {layout(list).map(b => <div key={b.item.key} className="slot"
-              style={{ top: b.start / 60 * HOUR, height: (b.end - b.start) / 60 * HOUR - 2, left: `${b.col / b.cols * 100}%`, width: `calc(${100 / b.cols}% - 2px)` }}>{boxes(b.item)}</div>)}
-          </div>
-          {isToday && <div className="now" style={{ top: minute / 60 * HOUR }} />}
-        </div>
+        <div className="teamrow teamhead">{columns.map(({ m, of }) => <div key={m.email}>
+          <h3><i className="dot" style={{ background: colorOf(members, m.email) }} />{displayName(m)}</h3>
+          <div className="allday">{bar(of, m)}</div>
+        </div>)}</div>
+        <div className="teamrow">{columns.map(({ m, of }) => <div key={m.email} aria-label={`${displayName(m)}'s schedule`} role="group">{grid(of, m)}</div>)}</div>
       </div>
-    </div>
+    </div> : <div className="calendar">
+      {!!untimed(list).length && <div className="allday"><small />{bar(list)}</div>}
+      <div className="scroller" ref={scroller}>{grid(list)}</div>
+    </div>}
   </>
 }
 
@@ -168,7 +187,11 @@ function Ahead({ items, day, jobName }: { items: Task[]; day: string; jobName: (
 export function Schedule({ data, email }: { data: Data; email: string }) {
   const { admin } = useContext(Team)
   const [who, setWho] = useState(email)
-  const [view, setView] = useState<'day' | 'list'>('day')
+  const [picked, setView] = useState<'day' | 'list' | 'team'>('day')
+  // Everyone side by side needs a wide screen: a computer, or an iPad held sideways. The height keeps sideways phones out.
+  const wide = useMedia('(min-width: 900px) and (min-height: 600px) and (orientation: landscape)')
+  const canTeam = admin && wide
+  const view = picked === 'team' && !canTeam ? 'day' : picked
   const [day, setDay] = useState(today)
   const [showDone, setShowDone] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -176,16 +199,18 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
   const mine = data.tasks.filter(t => t.kind === 'todo' && (!who || isOn(t, who))).sort(byDate)
   return <>
     <div className="tabs">
-      {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
-      <select className="who" aria-label="Show" value={who} onChange={e => setWho(e.target.value)}>
+      {(['day', 'list', ...canTeam ? ['team' as const] : []] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{{ day: 'Day', list: 'List', team: 'Team' }[v]}</button>)}
+      {view !== 'team' && <select className="who" aria-label="Show" value={who} onChange={e => setWho(e.target.value)}>
         <option value={email}>My items</option><option value="">Everyone</option>
         {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}
-      </select>
+      </select>}
       {admin && <button className="plus" aria-label="New Task" title="New Task" aria-haspopup="dialog" onClick={() => setAdding(true)}>+</button>}
       {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
     </div>
-    {admin && adding && <Modal label="New Task" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></Modal>}
-    {view === 'day'
+    {admin && adding && <Modal label="New Task" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'list' ? null : day} onClose={() => setAdding(false)} /></Modal>}
+    {view === 'team'
+      ? <DayView key="team" team={data.members} items={data.tasks.filter(t => t.kind === 'todo').sort(byDate)} day={day} setDay={setDay} jobName={jobName} />
+      : view === 'day'
       ? <div className="daysplit"><div><DayView items={mine} day={day} setDay={setDay} jobName={jobName} /></div><Ahead items={mine} day={day} jobName={jobName} /></div>
       : <ListView items={mine.filter(t => showDone || !finished(t))} jobName={jobName} />}
   </>

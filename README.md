@@ -36,3 +36,6 @@ Import old meeting PDFs into history. See `docs/import.md`.
 
 ## Task lines
 A task (stored as kind `todo`) can be broken into lines (plumber, electrician, our crew). Each line has a subcontractor or crew, day, time window and note, and shows on the job schedule. It goes from not scheduled to scheduled to confirmed; changing the day, time or person needs confirming again. The task checks itself off when every line is confirmed.
+
+## Team schedule
+Admins on a computer or a sideways iPad get a Team tab under Schedule: everyone's day side by side, scrolling together. Items with no one from the team assigned don't appear there.
