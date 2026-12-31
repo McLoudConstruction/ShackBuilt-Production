@@ -80,7 +80,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .block.done{opacity:.45;text-decoration:line-through}
 .teamday{overflow-x:auto}.teamday .scroller{height:max(420px,calc(100dvh - 270px));min-width:max-content;width:100%}
 .teamrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr)}.teamrow>div{min-width:0;border-left:1px solid var(--line)}.teamrow>div:first-child{border-left:0}
-.teamhead{position:sticky;top:0;z-index:2;background:#fff;border-bottom:2px solid var(--line)}.teamhead h3{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px}.teamhead .allday{border:0;padding:0 6px 6px}
+.teamhead{position:sticky;top:0;z-index:2;background:#fff;border-bottom:2px solid var(--line)}.teamhead h3 small{margin-left:auto}.teamhead h3{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px}.teamhead .allday{border:0;padding:0 6px 6px}
 main:has(.teamday){max-width:1700px}
 .now{position:absolute;left:58px;right:0;height:2px;background:var(--rust);pointer-events:none}.now::before{content:'';position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--rust)}
 .tabs .sync{width:42px;align-self:stretch;padding:0;margin-left:auto;display:flex;align-items:center;justify-content:center;flex:none}.sync[aria-busy=true] svg{animation:spin 1s linear infinite}.syncmsg{flex-basis:100%;margin:0}@keyframes spin{to{transform:rotate(360deg)}}

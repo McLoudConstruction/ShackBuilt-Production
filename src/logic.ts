@@ -68,6 +68,12 @@ export function named(members: Member[]) {
 }
 type When = { scheduled_date: string | null; start_time?: string | null }
 /** By date, then time. Undated items go last; items with no time come first in their day. */
+/** Job positions, in the order the team schedule and team list show them. */
+export const POSITIONS = ['Senior PM', 'PM', 'Assistant PM', 'Apprentice']
+const rank = (m: { position?: string }) => { const i = POSITIONS.indexOf(m.position ?? ''); return i < 0 ? POSITIONS.length : i }
+/** By position, then name; anyone without a position comes last. */
+export const byPosition = (a: Member, b: Member) => rank(a) - rank(b) || displayName(a).localeCompare(displayName(b))
+
 export const byDate = (a: When, b: When) => (a.scheduled_date ?? '9999').localeCompare(b.scheduled_date ?? '9999') || (a.start_time ?? '').localeCompare(b.start_time ?? '')
 
 export const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))

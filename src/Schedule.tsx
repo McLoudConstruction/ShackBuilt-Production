@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Member, type Task } from './db'
-import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay } from './logic'
+import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay, byPosition } from './logic'
 import { DateField, Me, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
 /** A new task for anyone to add: on a job or the shop, optionally with a subcontractor, crew and day. */
@@ -129,7 +129,7 @@ export function DayView({ items, day, setDay, jobName, team }: { items: Task[]; 
     {isToday && <div className="now" style={{ top: minute / 60 * HOUR }} />}
   </div>
   const bar = (of: typeof list, only?: Member) => <div>{untimed(of).map(t => <div className="slot" key={t.key}>{bars(t, only)}</div>)}</div>
-  const columns = team?.map(m => ({ m, of: list.filter(t => isOn(t, m.email)) }))
+  const columns = team && [...team].sort(byPosition).map(m => ({ m, of: list.filter(t => isOn(t, m.email)) }))
   return <>
     {!team && !!busy.length && <ul className="legend">{busy.map(m => <li key={m.email}><i style={{ background: colorOf(members, m.email) }} />{displayName(m)}</li>)}</ul>}
     <div className="daybar">
@@ -146,7 +146,7 @@ export function DayView({ items, day, setDay, jobName, team }: { items: Task[]; 
     {columns ? <div className="calendar teamday">
       <div className="scroller" ref={scroller}>
         <div className="teamrow teamhead">{columns.map(({ m, of }) => <div key={m.email}>
-          <h3><i className="dot" style={{ background: colorOf(members, m.email) }} />{displayName(m)}</h3>
+          <h3><i className="dot" style={{ background: colorOf(members, m.email) }} />{displayName(m)}{m.position && <small>{m.position}</small>}</h3>
           <div className="allday">{bar(of, m)}</div>
         </div>)}</div>
         <div className="teamrow">{columns.map(({ m, of }) => <div key={m.email} aria-label={`${displayName(m)}'s schedule`} role="group">{grid(of, m)}</div>)}</div>

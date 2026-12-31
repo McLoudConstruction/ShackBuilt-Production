@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { db, run, type Member } from './db'
 import { inviteLink } from './Invite'
-import { colorOf, COLORS, displayName, hasEmail, placeholderEmail } from './logic'
+import { byPosition, POSITIONS, colorOf, COLORS, displayName, hasEmail, placeholderEmail } from './logic'
 import { Field } from './ui'
 
 const clean = (v: FormDataEntryValue | string | null) => String(v ?? '').trim().toLowerCase()
@@ -39,14 +39,16 @@ function Person({ m, members, self, note, setNote, open, toggle }: { m: Member; 
     <button type="button" className="who-row" aria-expanded={open} onClick={toggle}>
       <i className="dot" style={{ background: colorOf(members, m.email) }} />
       <span><strong>{m.name || displayName(m)}{m.nickname && <small> “{m.nickname}”</small>}</strong>
-        <small>{hasEmail(m) ? m.email : 'No email yet'}</small></span>
+        <small>{[m.position, hasEmail(m) ? m.email : 'No email yet'].filter(Boolean).join(' · ')}</small></span>
       {m.role === 'admin' && <em className="tag">Admin</em>}
       <b aria-hidden="true">{open ? '▾' : '›'}</b>
     </button>
     {open && <div className="pair">
     <Field label="Name" value={m.name} onSave={name => name.trim() && set({ name: name.trim() })} />
     <Field label="Nickname (optional)" value={m.nickname ?? ''} onSave={nickname => set({ nickname: nickname.trim() })} />
-    <label className="field"><span>Role</span><select value={m.role} disabled={self} onChange={e => set({ role: e.target.value as Member['role'] })}>
+    <label className="field"><span>Position</span><select value={m.position ?? ''} onChange={e => set({ position: e.target.value })}>
+      <option value="">Not set</option>{POSITIONS.map(p => <option key={p}>{p}</option>)}</select></label>
+    <label className="field"><span>App access</span><select value={m.role} disabled={self} onChange={e => set({ role: e.target.value as Member['role'] })}>
       <option value="member">Member</option><option value="admin">Admin</option></select></label>
     <label className="field"><span>Calendar color</span><select value={m.color ?? ''} onChange={e => set({ color: e.target.value })}>
       <option value="">Automatic</option>{Object.entries(COLORS).map(([name, hex]) => <option key={hex} value={hex}>{name}</option>)}</select></label>
@@ -84,17 +86,18 @@ export function TeamList({ members, email }: { members: Member[]; email: string 
       const used = members.map(m => colorOf(members, m.email))
       const color = Object.values(COLORS).find(c => !used.includes(c)) ?? ''
       setResult('')
-      if (await run(db.from('members').insert({ name, nickname, email: address || placeholderEmail(crypto.randomUUID()), role: f.get('role'), color }))) {
+      if (await run(db.from('members').insert({ name, nickname, email: address || placeholderEmail(crypto.randomUUID()), role: f.get('role'), position: f.get('position'), color }))) {
         form.reset(); setAdding(false); setResult(address ? `Added. Tap Invite next to ${name} when you're ready.` : 'Added. Add their email whenever you want to invite them.')
       }
     }}>
       <label className="field"><span>Name</span><input name="name" required /></label>
       <label className="field"><span>Nickname (optional)</span><input name="nickname" /></label>
       <label className="field"><span>Email (optional)</span><input name="email" type="email" autoComplete="off" /></label>
-      <label className="field"><span>Role</span><select name="role"><option value="member">Member</option><option value="admin">Admin</option></select></label>
+      <label className="field"><span>Position</span><select name="position"><option value="">Not set</option>{POSITIONS.map(p => <option key={p}>{p}</option>)}</select></label>
+      <label className="field"><span>App access</span><select name="role"><option value="member">Member</option><option value="admin">Admin</option></select></label>
       <button className="primary wide">Add to team</button>
     </form>}
     <p role="status">{result}</p>
-    {[...members].sort((a, b) => displayName(a).localeCompare(displayName(b))).map(m => <Person key={m.email} m={m} members={members} self={m.email === email} note={notes[m.email] ?? {}} setNote={setNote} open={open === m.email} toggle={() => setOpen(open === m.email ? '' : m.email)} />)}
+    {[...members].sort(byPosition).map(m => <Person key={m.email} m={m} members={members} self={m.email === email} note={notes[m.email] ?? {}} setNote={setNote} open={open === m.email} toggle={() => setOpen(open === m.email ? '' : m.email)} />)}
   </section>
 }
