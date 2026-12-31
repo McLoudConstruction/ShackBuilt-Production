@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Member, type Task } from './db'
-import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay, byPosition } from './logic'
+import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay, byPosition, PARTS, timePatch } from './logic'
 import { DateField, Me, DurationSelect, ExtraDays, MemberPicker, SubContact, TaskRow, Team, TimeField } from './ui'
 
 /** A new task for anyone to add: on a job or the shop, optionally with a subcontractor, crew and day. */
@@ -26,7 +26,7 @@ export function AddTodo({ jobs, jobId, on = null, onClose }: { jobs: Job[]; jobI
     e.preventDefault()
     if (!title.trim() || !job || busy) return
     setBusy(true)
-    const ok = await run(db.from('tasks').insert({ kind: 'todo', job_id: job === 'shop' ? null : job, title: title.trim(), assignee: sub.trim(), private_to: mine ? email : null, assigned_to: who[0] ?? null, ...(who.length > 1 ? assignment(who) : {}), scheduled_date: date, start_time: start, duration_minutes: length, ...(extra.length ? { extra_blocks: extra } : {}) }))
+    const ok = await run(db.from('tasks').insert({ kind: 'todo', job_id: job === 'shop' ? null : job, title: title.trim(), assignee: sub.trim(), private_to: mine ? email : null, assigned_to: who[0] ?? null, ...(who.length > 1 ? assignment(who) : {}), scheduled_date: date, ...(start ? timePatch(start) : {}), duration_minutes: length, ...(extra.length ? { extra_blocks: extra } : {}) }))
     setBusy(false)
     setFailed(!ok)
     if (ok) { setTitle(''); setSub(''); setMine(false); setWho([]); setStart(null); setLength(null); setExtra([]); close() }
@@ -43,7 +43,7 @@ export function AddTodo({ jobs, jobId, on = null, onClose }: { jobs: Job[]; jobI
     <PickDay crew={who} date={date} onPick={d => { setDate(d); setExtra(after(extra, d)) }} />
     <DateField label="Scheduled" value={date} onSave={d => { setDate(d); setExtra(after(extra, d)) }} />
     <DurationSelect value={length} onChange={v => { setLength(v); if ((v ?? 0) >= DAY) setStart(null) }} />
-    {(length ?? 0) < DAY && <TimeField label="Start time" value={start} onSave={setStart} />}
+    {(length ?? 0) < DAY && <TimeField parts label="Start time" value={start} onSave={setStart} />}
     {date && <ExtraDays blocks={extra} first={date} minutes={length} start={start} onChange={setExtra} />}
     <label className="check wide"><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />Only I can see this</label>
     <button className="primary" disabled={busy}>Add Task</button>
@@ -134,7 +134,8 @@ export function DayView({ items, day, setDay, jobName, team }: { items: Task[]; 
   const longest = (text: string) => fit(Math.max(...text.split(/[\s-]+/).map(w => w.length)))
   // No start time: a one-line bar above the hours. It's on that day, without claiming the whole day.
   const bars = (t: Task, only?: Member) => {
-    const people = only ? [only] : peopleOn(members, t), text = `${jobName(t)}: ${titled(t)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
+    const part = PARTS[t.day_part ?? '']
+    const people = only ? [only] : peopleOn(members, t), text = `${part ? `${part} · ` : ''}${jobName(t)}: ${titled(t)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
     return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`bar${finished(t) ? ' done' : ''}`}
       style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}
       aria-label={m ? `${text}, ${displayName(m)}` : text} title={m ? `${text} · ${displayName(m)}` : text}>{text}</button>)

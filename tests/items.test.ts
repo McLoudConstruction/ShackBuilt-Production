@@ -18,3 +18,12 @@ test('private tasks stay out of the meeting', () => {
   assert.deepEqual(s.jobs[0].next.map(t => t.title), ['shared'])
   assert.deepEqual(s.checklist.map(t => t.title), ['shop'])
 })
+
+test('morning and afternoon stand in for a start time', async () => {
+  const { when, byDay, timePatch } = await import('../src/logic.ts')
+  const t = (extra: object) => task('x', { scheduled_date: '2027-01-04', ...extra })
+  assert.equal(when(t({ day_part: 'am' })), 'Jan 4, Morning')
+  assert.deepEqual(byDay([t({ title: 'pm', day_part: 'pm' }), t({ title: 'ten', start_time: '10:00' }), t({ title: 'am', day_part: 'am' })])[0].list.map(x => x.time), ['Morning', '10 AM', 'Afternoon'])
+  assert.deepEqual(timePatch('pm'), { start_time: null, day_part: 'pm' })
+  assert.deepEqual(timePatch('09:00'), { start_time: '09:00', day_part: '' })
+})

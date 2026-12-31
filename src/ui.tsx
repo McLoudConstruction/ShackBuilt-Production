@@ -1,7 +1,7 @@
 import { PickDay } from './Schedule'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type ItemPhoto, type Task, type Job, type Member, type Sub } from './db'
-import { hasEmail, byPosition, addedBy, byDate, endTime, finished, isOn, lineStatus, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
+import { hasEmail, byPosition, addedBy, byDate, endTime, finished, isOn, lineStatus, PARTS, timeOf, timePatch, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
 export async function shrink(file: File): Promise<Blob> {
@@ -129,12 +129,12 @@ function Wheel({ label, options, start, column }: { label: string; options: stri
 const picked = (column: React.RefObject<HTMLDivElement | null>, options: string[]) =>
   options[Math.max(0, Math.min(options.length - 1, Math.round(column.current!.scrollTop / ROW)))]
 
-function TimeWheels({ label, value, onDone, onClose }: { label: string; value: string; onDone: (v: string | null) => void; onClose: () => void }) {
+function TimeWheels({ label, value, parts, onDone, onClose }: { label: string; value: string; /** Also offer Morning and Afternoon. */ parts?: boolean; onDone: (v: string | null) => void; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const h = useRef<HTMLDivElement>(null), m = useRef<HTMLDivElement>(null), ap = useRef<HTMLDivElement>(null)
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
   // Opens on the saved time, or 8:00 AM.
-  const [hour, minute] = (value || '08:00').split(':')
+  const [hour, minute] = (value === 'pm' ? '13:00' : value === 'am' || !value ? '08:00' : value).split(':')
   const hours = Array.from({ length: 12 }, (_, i) => String(i + 1)), halves = ['AM', 'PM']
   // Keeps an earlier off-quarter time selectable.
   const mins = [...new Set(['00', '15', '30', '45', minute])].sort()
@@ -145,6 +145,8 @@ function TimeWheels({ label, value, onDone, onClose }: { label: string; value: s
   // Stops here, so closing this doesn't also close a popup underneath.
   return <dialog ref={dialog} className="timepick" aria-label={label} onClose={e => { e.stopPropagation(); onClose() }} onCancel={e => e.stopPropagation()}>
     <h2>{label}</h2>
+    {parts && <div className="dayparts">{Object.entries(PARTS).map(([v, name]) => <button type="button" key={v} className={value === v ? 'primary' : ''} aria-pressed={value === v} onClick={() => onDone(v)}>{name}</button>)}
+      <small>or pick an exact time</small></div>}
     <div className="wheels">
       <Wheel label="Hour" options={hours} start={(Number(hour) + 11) % 12} column={h} />
       <Wheel label="Minutes" options={mins} start={mins.indexOf(minute)} column={m} />
@@ -159,12 +161,13 @@ function TimeWheels({ label, value, onDone, onClose }: { label: string; value: s
 }
 
 /** Scroll wheels, not a time input: iPhones fill a time input with the current time and ignore 15-minute steps. */
-export function TimeField({ label, value, onSave, disabled }: { label: string; value: string | null | undefined; onSave: (v: string | null) => void; disabled?: boolean }) {
+export function TimeField({ label, value, onSave, disabled, parts }: { label: string; value: string | null | undefined; onSave: (v: string | null) => void; disabled?: boolean; parts?: boolean }) {
   const [open, setOpen] = useState(false)
   const v = value?.slice(0, 5) ?? ''
+  const shownAs = v ? PARTS[v] ?? clock(v) : 'Not set'
   return <div className="field"><span>{label}</span>
-    <button type="button" className="timebutton" aria-label={`${label}: ${v ? clock(v) : 'Not set'}`} aria-haspopup="dialog" disabled={disabled} onClick={() => setOpen(true)}>{v ? clock(v) : 'Not set'}</button>
-    {open && <TimeWheels label={label} value={v} onClose={() => setOpen(false)} onDone={next => { setOpen(false); if ((next ?? '') !== v) onSave(next) }} />}
+    <button type="button" className="timebutton" aria-label={`${label}: ${shownAs}`} aria-haspopup="dialog" disabled={disabled} onClick={() => setOpen(true)}>{shownAs}</button>
+    {open && <TimeWheels label={label} value={v} parts={parts} onClose={() => setOpen(false)} onDone={next => { setOpen(false); if ((next ?? '') !== v) onSave(next) }} />}
   </div>
 }
 
@@ -240,14 +243,15 @@ export function ExtraDays({ blocks, first, minutes, start, onChange, disabled }:
   const pick = (days: string[]) => {
     setOpen(false)
     // New days start with the first day's length and time.
-    const like = (minutes ?? 0) > DAY ? { minutes: DAY, start: null } : { minutes: minutes ?? null, start: start ?? null }
+    const first = timePatch(start ?? null)
+    const like = (minutes ?? 0) > DAY ? { minutes: DAY, start: null } : { minutes: minutes ?? null, start: first.start_time, part: first.day_part }
     onChange(days.map(date => blocks.find(b => b.date === date) ?? { date, ...like }))
   }
   return <>
     {blocks.map((b, i) => <fieldset key={b.date ?? i} className="extraday wide"><legend>Also on {b.date && new Date(b.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</legend>
       <div className="grid">
-        <DurationSelect value={b.minutes} disabled={disabled} onChange={minutes => set(i, (minutes ?? 0) >= DAY ? { minutes, start: null } : { minutes })} />
-        {(b.minutes ?? 0) < DAY && <TimeField label="Start time" value={b.start} disabled={disabled} onSave={start => set(i, { start })} />}
+        <DurationSelect value={b.minutes} disabled={disabled} onChange={minutes => set(i, (minutes ?? 0) >= DAY ? { minutes, start: null, part: '' } : { minutes })} />
+        {(b.minutes ?? 0) < DAY && <TimeField parts label="Start time" value={timeOf(b.start, b.part)} disabled={disabled} onSave={v => { const p = timePatch(v); set(i, { start: p.start_time, part: p.day_part }) }} />}
       </div>
       {!disabled && <button type="button" className="danger" onClick={() => onChange(blocks.filter((_, n) => n !== i))}>Remove this day</button>}
     </fieldset>)}
@@ -402,9 +406,9 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
     <MemberPicker label="Our crew" value={assignees(t)} onChange={v => set(assignment(v))} />
     <PickDay crew={assignees(t)} date={t.scheduled_date} onPick={schedule} />
     <DateField label="Scheduled" value={t.scheduled_date} onSave={schedule} />
-    <DurationSelect value={t.duration_minutes} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null } : { duration_minutes })} />
-    {!fullDays(t) && <TimeField label="Start time" value={t.start_time} onSave={start_time => set({ start_time })} />}
-    {t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} minutes={t.duration_minutes} start={t.start_time} onChange={extra_blocks => set({ extra_blocks })} />}
+    <DurationSelect value={t.duration_minutes} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null, day_part: '' } : { duration_minutes })} />
+    {!fullDays(t) && <TimeField parts label="Start time" value={timeOf(t.start_time, t.day_part)} onSave={v => set(timePatch(v))} />}
+    {t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} minutes={t.duration_minutes} start={timeOf(t.start_time, t.day_part)} onChange={extra_blocks => set({ extra_blocks })} />}
   </>
   // A summary reads as plain text; only admins can open the editor from it.
   const facts = [['Job', jobName], ['When', when(t) && `${late ? 'Overdue: ' : ''}${when(t)}`], ['Our crew', people || shown(members, t.internal)], ['Subcontractor', t.assignee], ['Notes', t.note]]

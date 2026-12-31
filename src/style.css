@@ -171,3 +171,4 @@ dialog.schedpick{width:min(1100px,calc(100% - 16px));background:var(--paper)}
 .remind{display:flex;gap:8px;align-items:end}.remind .field{flex:1;min-width:0;margin:0}.remind button{height:42px;flex:none}
 .subcontact{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 10px}.subcontact .field{margin:0}
 .reach{grid-column:1/-1;display:flex;gap:10px;margin:4px 0}.reach a{border:1px solid var(--slate);border-radius:4px;padding:8px 18px;color:var(--slate);text-decoration:none}
+.dayparts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.dayparts small{grid-column:1/-1;text-align:center}

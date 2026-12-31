@@ -66,7 +66,13 @@ export function named(members: Member[]) {
     return who ? { ...t, who } : t
   }
 }
-type When = { scheduled_date: string | null; start_time?: string | null }
+type When = { scheduled_date: string | null; start_time?: string | null; day_part?: '' | 'am' | 'pm' }
+export const PARTS: Record<string, string> = { am: 'Morning', pm: 'Afternoon' }
+/** What a time picker shows and hands back: an exact time, 'am', 'pm' or nothing. */
+export const timeOf = (start: string | null | undefined, part: string | undefined) => start || part || null
+export const timePatch = (v: string | null) => v === 'am' || v === 'pm' ? { start_time: null, day_part: v as 'am' | 'pm' } : { start_time: v, day_part: '' as const }
+// Morning sorts with the start of the workday, afternoon from noon.
+const sortTime = (t: When) => t.start_time ?? ({ am: '08:00', pm: '12:00' } as Record<string, string>)[t.day_part ?? ''] ?? ''
 /** By date, then time. Undated items go last; items with no time come first in their day. */
 /** Job positions, in the order the team schedule and team list show them. */
 export const POSITIONS = ['Senior PM', 'PM', 'Assistant PM', 'Apprentice']
@@ -74,7 +80,7 @@ const rank = (m: { position?: string }) => { const i = POSITIONS.indexOf(m.posit
 /** By position, then name; anyone without a position comes last. */
 export const byPosition = (a: Member, b: Member) => rank(a) - rank(b) || displayName(a).localeCompare(displayName(b))
 
-export const byDate = (a: When, b: When) => (a.scheduled_date ?? '9999').localeCompare(b.scheduled_date ?? '9999') || (a.start_time ?? '').localeCompare(b.start_time ?? '')
+export const byDate = (a: When, b: When) => (a.scheduled_date ?? '9999').localeCompare(b.scheduled_date ?? '9999') || sortTime(a).localeCompare(sortTime(b))
 
 export const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
 export function clock(time: string) {
@@ -187,11 +193,11 @@ export function grouped<T extends Task>(items: T[], now = today()) {
   ].filter(g => g.list.length)
 }
 
-type Scheduled = { scheduled_date: string | null; start_time?: string | null; duration_minutes?: number | null; extra_blocks?: { date: string | null; start: string | null; minutes: number | null }[] }
+type Scheduled = { scheduled_date: string | null; start_time?: string | null; day_part?: '' | 'am' | 'pm'; duration_minutes?: number | null; extra_blocks?: { date: string | null; start: string | null; minutes: number | null; part?: '' | 'am' | 'pm' }[] }
 /** Every dated block of an assignment: the first day, then any added ones. */
 export const blocksOf = (t: Scheduled) => [
-  { scheduled_date: t.scheduled_date, start_time: t.start_time, duration_minutes: t.duration_minutes },
-  ...(t.extra_blocks ?? []).map(b => ({ scheduled_date: b.date, start_time: b.start, duration_minutes: b.minutes })),
+  { scheduled_date: t.scheduled_date, start_time: t.start_time, day_part: t.day_part, duration_minutes: t.duration_minutes },
+  ...(t.extra_blocks ?? []).map(b => ({ scheduled_date: b.date, start_time: b.start, day_part: b.part, duration_minutes: b.minutes })),
 ].filter(b => b.scheduled_date).sort(byDate)
 
 export const lastDay = (t: Scheduled) => blocksOf(t).flatMap(daysOn).sort().pop() ?? ''
@@ -200,7 +206,7 @@ export const lastDay = (t: Scheduled) => blocksOf(t).flatMap(daysOn).sort().pop(
 export const when = (t: Scheduled) => blocksOf(t).map(b => dates(b)
   + (fullDays(b) ? `, ${WORK_HOURS} (${span(b.duration_minutes!)})`
     : b.start_time ? `, ${clock(b.start_time)}${b.duration_minutes ? ` (${span(b.duration_minutes)})` : ''}`
-    : b.duration_minutes ? ` (${span(b.duration_minutes)})` : '')).join('; ')
+    : (PARTS[b.day_part ?? ''] ? `, ${PARTS[b.day_part!]}` : '') + (b.duration_minutes ? ` (${span(b.duration_minutes)})` : ''))).join('; ')
 
 /** Assignments under each date they fall on, with that day's time; undated ones come last under ''. */
 export function byDay<T extends Scheduled>(items: T[]) {
@@ -212,8 +218,8 @@ export function byDay<T extends Scheduled>(items: T[]) {
     for (const b of blocks) daysOn(b).forEach((day, n, all) => {
       const full = fullDays(b)
       const time = full ? `${WORK_HOURS}${all.length > 1 ? ` · day ${n + 1} of ${all.length}` : ''}`
-        : [b.start_time && clock(b.start_time), b.duration_minutes && `(${span(b.duration_minutes)})`].filter(Boolean).join(' ')
-      put(day, item, time, full ? WORKDAY.start : b.start_time ? minutes(b.start_time) : 1440)
+        : [b.start_time ? clock(b.start_time) : PARTS[b.day_part ?? ''], b.duration_minutes && `(${span(b.duration_minutes)})`].filter(Boolean).join(' ')
+      put(day, item, time, full ? WORKDAY.start : sortTime(b) ? minutes(sortTime(b)) : 1440)
     })
   }
   return [...days].sort(([a], [b]) => (a || '9999').localeCompare(b || '9999'))
