@@ -166,3 +166,5 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
 body{padding:var(--top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--top);background:#fff;z-index:10}
 .error,.exit{top:var(--top)}
+dialog.schedpick{width:min(1100px,calc(100% - 16px));background:var(--paper)}
+.schedpick .usedday{width:100%;margin-bottom:8px}.schedpick .teamday .scroller{height:max(320px,calc(100dvh - 340px))}

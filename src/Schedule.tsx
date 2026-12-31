@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Member, type Task } from './db'
 import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay, byPosition } from './logic'
@@ -38,6 +39,7 @@ export function AddTodo({ jobs, jobId, on = null, onClose }: { jobs: Job[]; jobI
     </select></label>}
     <label className="field"><span>Subcontractor</span><input value={sub} list="subcontractors" onChange={e => setSub(e.target.value)} /></label>
     <MemberPicker label="Our crew" value={who} onChange={setWho} />
+    <PickDay crew={who} date={date} onPick={d => { setDate(d); setExtra(after(extra, d)) }} />
     <DateField label="Scheduled" value={date} onSave={d => { setDate(d); setExtra(after(extra, d)) }} />
     <DurationSelect value={length} onChange={v => { setLength(v); if ((v ?? 0) >= DAY) setStart(null) }} />
     {(length ?? 0) < DAY && <TimeField label="Start time" value={start} onSave={setStart} />}
@@ -47,6 +49,35 @@ export function AddTodo({ jobs, jobId, on = null, onClose }: { jobs: Job[]; jobI
     <button type="button" onClick={close}>Cancel</button>
     {failed && <p role="alert" className="wide late">That didn't save. Check your connection and try again.</p>}
   </form>
+}
+
+/** The team schedule, opened from a task so a day can be chosen around what people already have. */
+export function PickDay({ crew, date, onPick }: { crew: string[]; date: string | null; onPick: (day: string) => void }) {
+  const { members, tasks, jobs } = useContext(Team)
+  const [open, setOpen] = useState(false)
+  const [day, setDay] = useState(today)
+  const [all, setAll] = useState(false)
+  const [view, setView] = useState<'day' | 'list'>('day')
+  const picked = members.filter(m => crew.includes(m.email))
+  const team = [...all || !picked.length ? members : picked].sort(byPosition)
+  const close = () => setOpen(false)
+  const jobName = (t: Task) => t.job_id ? jobs.find(j => j.id === t.job_id)?.name || 'Untitled job' : 'Shop'
+  const coming = tasks.filter(t => !finished(t) && lastDay(t) >= today() && team.some(m => isOn(t, m.email))).sort(byDate)
+  return <>
+    <button type="button" className="wide" onClick={() => { setDay(date ?? today()); setOpen(true) }}>See team schedule</button>
+    {/* Outside the task's form, so none of the schedule's buttons can submit it. */}
+    {open && createPortal(<dialog className="schedpick" aria-label="Team schedule" ref={d => { if (d && !d.open) d.showModal() }} onClose={e => { e.stopPropagation(); close() }}>
+      <div className="heading"><h2>Team schedule</h2><button type="button" onClick={close}>Close</button></div>
+      <div className="tabs">
+        {(['day', 'list'] as const).map(v => <button type="button" key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'Coming up'}</button>)}
+        {!!picked.length && <label className="check"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />Show whole team</label>}
+      </div>
+      {view === 'day' ? <>
+        <button type="button" className="primary usedday" onClick={() => { onPick(day); close() }}>Schedule for {fmt(day)}</button>
+        <DayView team={team} items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={jobName} />
+      </> : <ListView items={coming} empty="Nothing coming up." />}
+    </dialog>, document.body)}
+  </>
 }
 
 /** A popup over the page. The browser keeps focus inside it and closes it on Escape. */

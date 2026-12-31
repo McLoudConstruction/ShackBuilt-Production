@@ -1,3 +1,4 @@
+import { PickDay } from './Schedule'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type ItemPhoto, type Task, type Job, type Member } from './db'
 import { addedBy, byDate, endTime, finished, isOn, lineStatus, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
@@ -13,7 +14,7 @@ export async function shrink(file: File): Promise<Blob> {
 
 /** The person logged in. */
 export const Me = createContext<{ name: string; email: string }>({ name: '', email: '' })
-export const Team = createContext<{ members: Member[]; admin: boolean; tasks: Task[]; photos: ItemPhoto[] }>({ members: [], admin: false, tasks: [], photos: [] })
+export const Team = createContext<{ members: Member[]; admin: boolean; tasks: Task[]; photos: ItemPhoto[]; jobs: Job[] }>({ members: [], admin: false, tasks: [], photos: [], jobs: [] })
 
 const BUCKET = 'checklist-photos' // item photos; the name is from when only checklists had them
 
@@ -352,13 +353,15 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
   const who = [t.assignee, people, shown(members, t.internal)].filter(Boolean).join(' / ')
   const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
   const added = addedBy(members, t.created_by)
+  const schedule = (scheduled_date: string | null) => {
+    const extra = t.extra_blocks ?? [], kept = after(extra, scheduled_date), lost = extra.length - kept.length
+    if (lost && !confirm(`This removes ${lost} added day${lost > 1 ? 's' : ''} that would no longer come after the scheduled date.`)) return
+    set(lost ? { scheduled_date, extra_blocks: kept } : { scheduled_date })
+  }
   const scheduling = <>
     <MemberPicker label="Our crew" value={assignees(t)} onChange={v => set(assignment(v))} />
-    <DateField label="Scheduled" value={t.scheduled_date} onSave={scheduled_date => {
-      const extra = t.extra_blocks ?? [], kept = after(extra, scheduled_date), lost = extra.length - kept.length
-      if (lost && !confirm(`This removes ${lost} added day${lost > 1 ? 's' : ''} that would no longer come after the scheduled date.`)) return
-      set(lost ? { scheduled_date, extra_blocks: kept } : { scheduled_date })
-    }} />
+    <PickDay crew={assignees(t)} date={t.scheduled_date} onPick={schedule} />
+    <DateField label="Scheduled" value={t.scheduled_date} onSave={schedule} />
     <DurationSelect value={t.duration_minutes} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null } : { duration_minutes })} />
     {!fullDays(t) && <TimeField label="Start time" value={t.start_time} onSave={start_time => set({ start_time })} />}
     {t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} minutes={t.duration_minutes} start={t.start_time} onChange={extra_blocks => set({ extra_blocks })} />}
