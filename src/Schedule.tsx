@@ -107,7 +107,7 @@ export function DayView({ items, day, setDay, jobName, team }: { items: Task[]; 
   const [now, setNow] = useState(() => new Date())
   const scroller = useRef<HTMLDivElement>(null)
   // Taller hours on iPad and larger, so the working day fills the screen instead of the night.
-  const [HOUR] = useState(() => !team && matchMedia('(min-width: 700px)').matches ? 72 : 36) // pixels; side by side looks like the phone
+  const [HOUR] = useState(() => team ? 36 : matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)').matches ? 48 : matchMedia('(min-width: 700px)').matches ? 72 : 36) // pixels; side by side looks like the phone
   const { members } = useContext(Team)
   const busy = members.filter(m => items.some(t => isOn(t, m.email)))
   const minute = now.getHours() * 60 + now.getMinutes()

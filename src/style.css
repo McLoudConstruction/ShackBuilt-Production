@@ -174,3 +174,32 @@ dialog.schedpick{width:min(1100px,calc(100% - 16px));background:var(--paper)}
 .dayparts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.dayparts small{grid-column:1/-1;text-align:center}
 .jobnote{display:block;width:100%;text-align:left;margin:8px 0}button.jobnote{border-style:dashed}.jobnote.filled{background:#fff6d6;color:#1f1f1f;border:1px solid #d9b84a;border-radius:8px;padding:10px 12px}.jobnote strong,.jobnote span{display:block}
 .password{position:relative;display:block}.password input{width:100%;box-sizing:border-box;padding-right:48px}.password button{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:40px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--muted,#555)}
+/* Computers (mouse or trackpad): smaller and denser, with the menu across the top. Phones and tablets don't match. */
+.topnav{display:none}
+@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+  body{font-size:14px}main{max-width:1600px;padding:10px 24px 32px}
+  .brand{padding:6px 24px;border-bottom-width:3px}.brand img{width:150px}
+  .topnav{display:flex;gap:2px;margin:0 auto 0 16px}.topnav button{border:0;background:none;font-weight:600}.topnav button:hover{background:var(--paper)}.topnav button[aria-current]{background:var(--slate);color:#fff}
+  .navmenu:has(.burger[aria-label=Menu]){display:none}
+  section,.card,.signin{padding:10px 12px;margin-bottom:10px}
+  h2{font-size:14px;margin:2px 0 6px}h3{font-size:12px}small,.muted{font-size:12px}
+  button,.upload,select,input:not([type=checkbox]):not([type=radio]){min-height:32px;padding:4px 10px}
+  input[type=date],input[type=time],select,.field>.timebutton{height:34px}
+  .field>*:not(span){font-size:14px}
+  button.small{min-height:28px;padding:2px 10px}.line input,.check input{width:18px;height:18px}
+  .password button{height:28px;min-height:28px;padding:0}
+  .tabs,nav.subnav{margin-bottom:8px}.jobname{margin:0 0 6px}.jobnote{margin:6px 0;padding:6px 10px}.jobnote strong{display:inline;margin-right:8px}.jobnote span{display:inline}
+  .subnav{display:flex;width:max-content;gap:2px}.subnav button{flex-direction:row;gap:6px;padding:4px 14px;font-size:13px}.subnav svg{width:16px;height:16px}
+  .settings .subnav{width:auto}
+  .dash{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 12px}
+  .dash>.side{columns:2;column-gap:12px}.dash>.side>section{break-inside:avoid}
+  .cards,.listview>div{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0 10px}
+  .cards.jobcards{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-auto-rows:190px;gap:10px}
+  .jobcards>.card>strong,button.title{font-size:15px}.assignments>span{height:34px}
+  .item{padding:6px 0;min-height:0}.task{padding:3px 0}
+  .legend{margin-bottom:4px;font-size:12px}
+  .daybar{margin-bottom:6px}.daybar strong{flex:none;min-width:130px}.daybar button,.pickday{min-width:34px;height:32px;padding:2px 10px}
+  .bar,button.bar{height:22px;min-height:22px;line-height:22px;font-size:12px;padding:0 6px}
+  .scroller,.teamday .scroller{height:max(320px,calc(100dvh - 250px))}.ahead{max-height:calc(100dvh - 130px)}
+}
+.tabs>.todo{margin:0}.tabs>form.todo{flex-basis:100%}

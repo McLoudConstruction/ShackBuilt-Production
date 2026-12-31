@@ -162,8 +162,8 @@ export function JobDetail({ data, job, focus, clearFocus, back, backLabel = 'All
       <div className="tabs">
         {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
         {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
+        <AddTodo jobs={data.jobs} jobId={job.id} on={view === 'day' ? day : null} />
       </div>
-      <AddTodo jobs={data.jobs} jobId={job.id} on={view === 'day' ? day : null} />
       {view === 'day' ? <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
         // Dated tasks first, in date order; undated ones follow.
         : <ListView items={tasks.filter(t => showDone || !finished(t)).sort(byDate)} empty="Nothing to show for this job." />}

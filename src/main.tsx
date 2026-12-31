@@ -73,7 +73,7 @@ function App({ email }: { email: string }) {
   const me = data.members.find(m => m.email === email)
   const admin = me?.role === 'admin'
   return <Me.Provider value={{ email, name: me?.name || (me ? displayName(me) : email.split('@')[0]) }}><Team.Provider value={{ members: data.members, admin, tasks: data.tasks, photos: data.item_photos, jobs: data.jobs, subs: data.subcontractors }}>
-    <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <div className="headbuttons"><Bell notices={data.notifications} open={openNotice} markRead={markRead} /><NavMenu name={me ? displayName(me) : email.split('@')[0]} items={[
+    <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <nav className="topnav" aria-label="Main">{([['dashboard', 'Dashboard'], ['schedule', 'Schedule'], ['jobs', 'Jobs'], ['settings', 'Settings']] as const).map(([t, label]) => <button key={t} aria-current={tab === t || (t === 'dashboard' && tab === 'tasks') ? 'page' : undefined} onClick={() => go(t)}>{label}</button>)}</nav>}{tab !== 'meeting' && <div className="headbuttons"><Bell notices={data.notifications} open={openNotice} markRead={markRead} /><NavMenu name={me ? displayName(me) : email.split('@')[0]} items={[
       { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks', go: () => go('dashboard') },
       { label: 'Schedule', active: tab === 'schedule', go: () => go('schedule') },
       { label: 'Jobs', active: tab === 'jobs', go: () => go('jobs') },
