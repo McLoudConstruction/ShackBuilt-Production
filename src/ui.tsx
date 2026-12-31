@@ -1,7 +1,7 @@
 import { PickDay } from './Schedule'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type ItemPhoto, type Task, type Job, type Member, type Sub } from './db'
-import { hasEmail, byPosition, addedBy, byDate, endTime, finished, isOn, lineStatus, PARTS, timeOf, timePatch, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
+import { hasEmail, byPosition, addedBy, byDate, endTime, finished, isOn, lineStatus, PARTS, timeOf, timePatch, minutes, after, addDays, shown, assignees, assignment, clock, colorOf, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
 export async function shrink(file: File): Promise<Blob> {
@@ -410,6 +410,8 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
   const who = [t.assignee, people, shown(members, t.internal)].filter(Boolean).join(' / ')
   const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
   const added = addedBy(members, t.created_by)
+  // The dot is the creator's calendar color. Someone since removed from the team has none.
+  const creator = added && <small className="added wide">{members.some(m => m.email === t.created_by) && <i className="dot" style={{ background: colorOf(members, t.created_by!) }} />}{added}</small>
   const schedule = (scheduled_date: string | null) => {
     const extra = t.extra_blocks ?? [], kept = after(extra, scheduled_date), lost = extra.length - kept.length
     if (lost && !confirm(`This removes ${lost} added day${lost > 1 ? 's' : ''} that would no longer come after the scheduled date.`)) return
@@ -437,21 +439,19 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
         <span className={struck}>{name}</span>
         <small>{labels}{[under, jobName, who].filter(Boolean).join(' · ')}{time && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time}</span>}</small>
         {t.note && <small className="pre">{t.note}</small>}
-        {added && <small className="added">{added}</small>}
       </button> : summary ? <span className={struck}>{name}</span>
       // The whole line opens the task; no hunting for a small link.
       : <button type="button" className="open flat" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span className={struck}>{name}</span>
         <small>{labels}{[under, jobName, who].filter(Boolean).join(' · ')}{/* Under a date header only that day's time is shown. */}
           {(time ?? when(t)) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time ?? when(t)}</span>}{extra}</small>
-        {added && <small className="added">{added}</small>}
       </button>}
     </div>
     {summary && <div className="facts">
       {!more && <p className="muted">{status || (tag && <em className="tag">{tag}</em>)}{[under, jobName].filter(Boolean).join(' · ')}{when(t) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</span>}</p>}
       {more && tag && <p><em className="tag">{tag}</em></p>}
       {more && facts.map(([label, value]) => value && <p key={label}><strong>{label}:</strong> <span className={label === 'When' && late ? 'late' : ''}>{value}</span></p>)}
-      {added && <p><small className="added">{added}</small></p>}
+      {!open && creator}
       <div className="actions">
         <button className="small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Less ▴' : 'More ▾'}</button>
         {<button className="small" onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit'}</button>}
@@ -459,8 +459,9 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
     </div>}
     {saved && !open && <p role="status" className="saved">Saved ✓</p>}
     {open && jobInfo && <p className="jobnote filled"><strong>Good to know</strong><span className="pre">{jobInfo}</span></p>}
-    {open && isLine && <div className="grid"><LineFields t={t} set={set} save={save} /></div>}
+    {open && isLine && <div className="grid">{creator}<LineFields t={t} set={set} save={save} /></div>}
     {open && !isLine && <div className="grid">
+      {creator}
       <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />
       <Field label="Subcontractor" value={t.assignee} list="subcontractors" onLeave onSave={assignee => set({ assignee: assignee.trim() })} />
       <SubContact name={t.assignee} />
