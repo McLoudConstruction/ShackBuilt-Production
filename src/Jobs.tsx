@@ -3,7 +3,7 @@ import { db, run, type Data, type Job, type Photo, type Task } from './db'
 import { finished, grouped, stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
 import { Forms } from './Forms'
 import { AddTodo, DayView, ListView } from './Schedule'
-import { Add, addTask, DateField, Field, shrink, TaskRow, Team } from './ui'
+import { Add, addTask, DateField, Field, JobNote, shrink, TaskRow, Team } from './ui'
 
 function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
   const { admin } = useContext(Team)
@@ -76,7 +76,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
     ['Status', stage(job)[0].toUpperCase() + stage(job).slice(1)],
     ['Kickoff date', job.kickoff_date && fmt(job.kickoff_date)],
     ['Target finish', job.target_date && fmt(job.target_date)],
-    ['Job information', job.info],
+    ['Good to know', job.info],
     ['Status and blockers', job.blockers],
   ]
   return <section>
@@ -93,7 +93,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
         <option value="upcoming">Upcoming</option><option value="active">Active</option><option value="complete">Complete</option></select></label>
       <DateField label="Kickoff date" value={job.kickoff_date} onSave={kickoff_date => set({ kickoff_date })} />
       <DateField label="Target finish" value={job.target_date} onSave={target_date => set({ target_date })} />
-      <Field area label="Job information" value={job.info} onSave={info => set({ info })} />
+      <Field area label="Good to know on this job" value={job.info} onSave={info => set({ info })} />
       <Field area label="Status and blockers" value={job.blockers} onSave={blockers => set({ blockers })} />
     </div>
      : <div className="summary">{lines.map(([label, value]) => <p key={label}><strong>{label}:</strong> {value || '—'}</p>)}</div>}
@@ -151,6 +151,7 @@ export function JobDetail({ data, job, focus, clearFocus, back, backLabel = 'All
       {job.address.trim() && <MapAddress key={job.id} address={job.address.trim()} />}
       {job.jobtread_id && <p className="muted">{['JobTread', job.jobtread_number && `#${job.jobtread_number}`, job.jobtread_closed && 'closed there'].filter(Boolean).join(' · ')}</p>}
     </div>
+    <JobNote key={job.id} job={job} set={set} />
     <nav className="subnav">{(Object.keys(JOB_TABS) as (keyof typeof JOB_TABS)[]).map(t => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => { setTab(t); clearFocus() }}>
       <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={JOB_TABS[t][1]} /></svg>{JOB_TABS[t][0]}</button>)}</nav>
     {tab === 'details' && <>

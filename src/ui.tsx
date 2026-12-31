@@ -366,6 +366,18 @@ function Lines({ t }: { t: Task }) {
   </div>
 }
 
+/** Things everyone on site needs to know, pinned to the job: shoe booties, gate code, parking. */
+export function JobNote({ job, set }: { job: Job; set: (patch: Partial<Job>) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  if (draft !== null) return <form className="jobnote" onSubmit={e => { e.preventDefault(); set({ info: draft.trim() }); setDraft(null) }}>
+    <label className="field"><span>Good to know on this job</span><textarea autoFocus rows={4} value={draft} placeholder="Wear shoe booties. Gate code. Where to park." onChange={e => setDraft(e.target.value)} /></label>
+    <div className="actions"><button type="button" onClick={() => setDraft(null)}>Cancel</button><button className="primary">Save</button></div>
+  </form>
+  return job.info.trim()
+    ? <button type="button" className="jobnote filled" onClick={() => setDraft(job.info)}><strong>Good to know</strong><span className="pre">{job.info}</span></button>
+    : <button type="button" className="jobnote" onClick={() => setDraft('')}>+ Add job note (shoe booties, gate code, parking)</button>
+}
+
 export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }: { t: Task; tag?: string; jobName?: string; summary?: boolean; time?: string; card?: boolean; /** A line shown under its task. */ nested?: boolean; /** Opens and scrolls here, from a notification. */ start?: boolean }) {
   const [open, setOpen] = useState(!!start)
   const row = useRef<HTMLDivElement>(null)
@@ -381,7 +393,8 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
     window.addEventListener('db-error', clear)
     return () => { clearTimeout(timer); window.removeEventListener('db-error', clear) }
   }, [saved])
-  const { members, admin, tasks, photos } = useContext(Team)
+  const { members, admin, tasks, photos, jobs } = useContext(Team)
+  const jobInfo = jobs.find(j => j.id === t.job_id)?.info.trim()
   const { email } = useContext(Me)
   const canDelete = admin || t.private_to === email
   const isLine = !!t.parent_id
@@ -445,6 +458,7 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
       </div>
     </div>}
     {saved && !open && <p role="status" className="saved">Saved ✓</p>}
+    {open && jobInfo && <p className="jobnote filled"><strong>Good to know</strong><span className="pre">{jobInfo}</span></p>}
     {open && isLine && <div className="grid"><LineFields t={t} set={set} save={save} /></div>}
     {open && !isLine && <div className="grid">
       <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />
