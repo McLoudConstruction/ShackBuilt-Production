@@ -19,7 +19,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
   const box = (t: Task) => {
     room(t.note ? 44 : 18); y += 4
     const who = [t.assignee && `Subcontractor: ${t.assignee}`, t.who && `Assigned: ${t.who}`, t.internal && `Internal: ${t.internal}`, t.scheduled_date && `Scheduled: ${when(t)}`].filter(Boolean).join('; ')
-    text(t.title + (who ? `   (${who})` : ''), 10, 'normal', L + 24)
+    text((t.under ? `${t.under}: ` : '') + t.title + (who ? `   (${who})` : ''), 10, 'normal', L + 24)
     doc.setDrawColor(40); doc.setLineWidth(.8); doc.rect(L + 8, y - 9, 9, 9)
     if (t.done_at) { doc.line(L + 10, y - 5, L + 12, y - 2); doc.line(L + 12, y - 2, L + 15, y - 7) }
     if (t.note) text(t.note, 9, 'italic', L + 24)
@@ -61,7 +61,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
 }
 
 export function asText(m: Meeting, s: Snapshot) {
-  const task = (t: Task) => `   ${t.done_at ? '[x]' : '[ ]'} ${t.title}${t.assignee ? ` (${t.assignee})` : ''}${t.who ? ` @${t.who}` : ''}${t.scheduled_date ? ` ${when(t)}` : ''}${t.internal ? ` [internal: ${t.internal}]` : ''}${t.note ? `: ${t.note}` : ''}`
+  const task = (t: Task) => `   ${t.done_at ? '[x]' : '[ ]'} ${t.under ? `${t.under}: ` : ''}${t.title}${t.assignee ? ` (${t.assignee})` : ''}${t.who ? ` @${t.who}` : ''}${t.scheduled_date ? ` ${when(t)}` : ''}${t.internal ? ` [internal: ${t.internal}]` : ''}${t.note ? `: ${t.note}` : ''}`
   return [`Production Meeting ${m.meeting_date}`, '', 'Jobs',
     ...s.jobs.flatMap(j => [`- ${[j.name, j.pm, j.target_date, j.blockers, j.meetingNotes].filter(Boolean).join(' | ')}`, ...j.done.map(task), ...j.next.map(task), ...(j.todos ?? []).map(task)]),
     '', 'Kickoffs and handovers', ...s.events.map(e => `- ${[e.job, e.pm, e.event_date, e.details, e.notes].filter(Boolean).join(' | ')}`),

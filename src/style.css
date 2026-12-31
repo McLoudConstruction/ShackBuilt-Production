@@ -29,6 +29,7 @@ nav,.tabs,.actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-
 .tag{font-style:normal;font-size:11px;font-weight:600;text-transform:uppercase;color:var(--slate);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:6px;white-space:nowrap}
 .line .jump{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;border:0;background:none;color:var(--ink);padding:2px 0;overflow-wrap:anywhere}.line .jump span{flex:none}
 .done{text-decoration:line-through;color:#636a72}
+.lines{margin-left:32px}.lines .link{font-size:13px}.listview .lines{margin:0 14px 8px 48px}
 .assignments{display:none}
 .card{display:flex;flex-direction:column;width:100%;text-align:left;color:var(--ink);border-left:4px solid var(--slate)}
 button.title{border:0;padding:0;font-weight:700;font-size:18px;text-align:left}

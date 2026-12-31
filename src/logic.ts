@@ -25,6 +25,16 @@ export function withNicknames(members: Member[], meeting: Meeting, s: Snapshot) 
     },
   }
 }
+/** A confirmed line is still an upcoming visit, so only other items count as finished on a schedule. */
+export const finished = (t: { done_at: string | null; parent_id?: string | null }) => !!t.done_at && !t.parent_id
+export const lineStatus = (t: { done_at: string | null; scheduled_date: string | null }) => t.done_at ? 'Confirmed' : t.scheduled_date ? 'Scheduled' : 'Not scheduled'
+/** The end of a time window, from its start and length. */
+export const endTime = (start: string | null | undefined, length: number | null | undefined) => {
+  if (!start || !length || length >= DAY) return null
+  const end = Math.min(DAY - 1, minutes(start) + length)
+  return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`
+}
+
 export const noticeLabel = (kind: string) => ({ assigned: 'Assigned to you', rescheduled: 'Date changed', checked: 'Checked off', completed: 'Checklist completed' })[kind] ?? 'Notice'
 
 export const CHECKLIST_KINDS: Record<string, string> = {
@@ -159,7 +169,9 @@ export function agenda(data: Data, meeting: Meeting): Snapshot {
     jobs: data.jobs.filter(j => j.status === 'active').map(j => {
       const mine = data.tasks.filter(t => t.job_id === j.id && t.kind !== 'todo')
       const todos = data.tasks.filter(t => t.job_id === j.id && t.kind === 'todo' && (!t.done_at || newly(t.done_at))).sort(byDate)
-      return { ...j, done: mine.filter(t => newly(t.done_at)).map(name), next: mine.filter(t => !t.done_at).map(name), todos: todos.map(name), meetingNotes: meeting.job_notes[j.id] ?? '' }
+      // A line carries its Assignment's title, so printouts say what it belongs to.
+      const under = (t: Task) => t.parent_id ? { ...t, under: data.tasks.find(p => p.id === t.parent_id)?.title } : t
+      return { ...j, done: mine.filter(t => newly(t.done_at)).map(name), next: mine.filter(t => !t.done_at).map(name), todos: todos.map(t => under(name(t))), meetingNotes: meeting.job_notes[j.id] ?? '' }
     }),
     events: data.events.filter(e => e.meeting_id === meeting.id),
     checklist: data.tasks.filter(t => t.kind === 'check' && !t.job_id && (!t.done_at || newly(t.done_at)))

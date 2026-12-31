@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Task } from './db'
-import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay } from './logic'
+import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay } from './logic'
 import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
@@ -80,23 +80,24 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
   const list = items.flatMap(t => blocksOf(t).filter(b => daysOn(b).includes(day)).map((b, n) => ({ ...t, ...b, key: `${t.id}-${n}` })))
   const untimed = list.filter(t => !t.start_time && !fullDays(t))
   const open = items.find(t => t.id === openId) // the saved item, not one day's copy of it
+  const titled = (t: Task) => t.parent_id && t.assignee ? `${t.title}: ${t.assignee}` : t.title
   // Each line shrinks until its longest unbreakable piece fits the box (see .block in style.css).
   const fit = (chars: number) => ({ '--chars': chars }) as React.CSSProperties
   const longest = (text: string) => fit(Math.max(...text.split(/[\s-]+/).map(w => w.length)))
   // No start time: a one-line bar above the hours. It's on that day, without claiming the whole day.
   const bars = (t: Task) => {
-    const people = peopleOn(members, t), text = `${jobName(t)}: ${t.title}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
-    return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`bar${t.done_at ? ' done' : ''}`}
+    const people = peopleOn(members, t), text = `${jobName(t)}: ${titled(t)}${t.duration_minutes ? ` (${span(t.duration_minutes)})` : ''}`
+    return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`bar${finished(t) ? ' done' : ''}`}
       style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}
       aria-label={m ? `${text}, ${displayName(m)}` : text} title={m ? `${text} · ${displayName(m)}` : text}>{text}</button>)
   }
   // One box per person, side by side; a single plain one when nobody is assigned.
   const boxes = (t: Task) => {
     const people = peopleOn(members, t)
-    return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`block${t.done_at ? ' done' : ''}`}
+    return (people.length ? people : [null]).map(m => <button key={m?.email ?? ''} className={`block${finished(t) ? ' done' : ''}`}
       style={m ? { background: colorOf(members, m.email) } : undefined} onClick={() => setOpenId(t.id)}>
       <strong style={longest(jobName(t))}>{jobName(t)}</strong>
-      <span style={longest(t.title)}>{t.title}</span>
+      <span style={longest(titled(t))}>{titled(t)}</span>
       {fullDays(t) > 1 && <span style={longest('day of')}>day {daysOn(t).indexOf(day) + 1} of {fullDays(t)}</span>}
       {!!fullDays(t) && <span className="hours" style={fit(WORK_HOURS.length)}>{WORK_HOURS}</span>}
       {m && <em style={longest(displayName(m))}>{displayName(m)}</em>}
@@ -148,9 +149,10 @@ export function ListView({ items, jobName, empty = 'No assignments to show.' }: 
 /** Beside the calendar on wide screens: what's late, what has no date, and the week ahead. */
 function Ahead({ items, day, jobName }: { items: Task[]; day: string; jobName: (t: Task) => string }) {
   const open = items.filter(t => !t.done_at)
+  const coming = items.filter(t => !finished(t))
   const late = open.filter(t => lastDay(t) && lastDay(t) < today())
   const undated = open.filter(t => !blocksOf(t).length)
-  const week = byDay(open).filter(d => d.day > day && d.day <= addDays(day, 7))
+  const week = byDay(coming).filter(d => d.day > day && d.day <= addDays(day, 7))
   const card = (t: Task, key: string, time?: string) => <section key={key}><TaskRow card t={t} jobName={jobName(t)} time={time} /></section>
   return <aside className="ahead listview">
     {!!late.length && <><h3 className="late">Overdue</h3>{late.map(t => card(t, t.id, fmt(lastDay(t))))}</>}
@@ -186,6 +188,6 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
     {admin && adding && <Modal label="New Assignment" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></Modal>}
     {view === 'day'
       ? <div className="daysplit"><div><DayView items={mine} day={day} setDay={setDay} jobName={jobName} /></div><Ahead items={mine} day={day} jobName={jobName} /></div>
-      : <ListView items={mine.filter(t => showDone || !t.done_at)} jobName={jobName} />}
+      : <ListView items={mine.filter(t => showDone || !finished(t))} jobName={jobName} />}
   </>
 }

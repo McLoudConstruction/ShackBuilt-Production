@@ -12,7 +12,7 @@ function Past({ m, s }: { m: M; s: Snapshot }) {
     <section><p>{m.attendees || 'No attendees recorded'}</p></section>
     {s.jobs.map(j => <section key={j.id}><h3>{j.name}</h3>
       {j.blockers && <p>{j.blockers}</p>}
-      {[...j.done, ...j.next, ...j.todos ?? []].map(t => <p key={t.id}>{t.done_at ? '☑' : '☐'} {t.title}<small> {[t.assignee, t.who, t.scheduled_date && fmt(t.scheduled_date)].filter(Boolean).join(' · ')}</small></p>)}
+      {[...j.done, ...j.next, ...j.todos ?? []].map(t => <p key={t.id}>{t.done_at ? '☑' : '☐'} {t.under && `${t.under}: `}{t.title}<small> {[t.assignee, t.who, t.scheduled_date && fmt(t.scheduled_date)].filter(Boolean).join(' · ')}</small></p>)}
       {j.meetingNotes && <p className="muted">{j.meetingNotes}</p>}</section>)}
     {!!s.events.length && <section><h3>Kickoffs and handovers</h3>{s.events.map(e => <p key={e.id}>{[e.job, e.pm, e.event_date, e.details].filter(Boolean).join(' · ')}</p>)}</section>}
     <section><h3>Action items and notes</h3><p className="pre">{m.notes || 'None'}</p></section>
@@ -68,7 +68,7 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
         <h3>Completed this week</h3>{j.done.map(t => <TaskRow key={t.id} t={t} />)}
         <h3>To complete next week</h3>{j.next.map(t => <TaskRow key={t.id} t={t} plan />)}
         <Add placeholder="Add a line item" onAdd={addTask('weekly', j.id)} />
-        <h3>Assignments</h3>{j.todos?.map(t => <TaskRow key={t.id} t={t} />)}
+        <h3>Assignments</h3>{j.todos?.filter(t => !t.parent_id).map(t => <TaskRow key={t.id} t={t} />)}
         {!j.todos?.length && <p className="muted">None for this job.</p>}
         {admin && <AddTodo jobs={data.jobs} jobId={j.id} />}
         <Field area label="Meeting notes" value={j.meetingNotes} onSave={note => run(db.rpc('set_job_note', { meeting: m.id, job: j.id, note }))} />

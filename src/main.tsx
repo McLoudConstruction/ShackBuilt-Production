@@ -74,7 +74,7 @@ function App({ email }: { email: string }) {
   const job = data.jobs.find(j => j.id === jobId)
   const me = data.members.find(m => m.email === email)
   const admin = me?.role === 'admin'
-  return <Me.Provider value={{ name: me?.name || (me ? displayName(me) : email.split('@')[0]) }}><Team.Provider value={{ members: data.members, admin }}>
+  return <Me.Provider value={{ email, name: me?.name || (me ? displayName(me) : email.split('@')[0]) }}><Team.Provider value={{ members: data.members, admin, tasks: data.tasks }}>
     <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <div className="headbuttons"><Bell notices={data.notifications} open={openNotice} markRead={markRead} /><NavMenu name={me ? displayName(me) : email.split('@')[0]} items={[
       { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks' || tab === 'checklists', go: () => go('dashboard') },
       { label: 'Schedule', active: tab === 'schedule', go: () => go('schedule') },

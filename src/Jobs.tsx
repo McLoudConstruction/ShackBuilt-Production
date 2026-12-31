@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type Job, type Photo, type Task } from './db'
-import { stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
+import { finished, stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
 import { Forms } from './Forms'
 import { AddTodo, DayView, ListView } from './Schedule'
 import { Checklists, type Focus } from './Checklists'
@@ -141,7 +141,7 @@ export function JobDetail({ data, job, email, focus, clearFocus, back, backLabel
     {tab === 'details' && <>
       <JobDetails job={job} set={set} />
     </>}
-    {tab === 'assignments' && <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo').sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
+    {tab === 'assignments' && <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo' && !t.parent_id).sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>}
     {tab === 'schedule' && <>
       <div className="tabs">
@@ -153,7 +153,7 @@ export function JobDetail({ data, job, email, focus, clearFocus, back, backLabel
         <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
       </> : <>
         {/* Dated items first, in date order; undated ones follow. */}
-        <ListView items={tasks.filter(t => showDone || !t.done_at).sort(byDate)} empty="Nothing to show for this job." />
+        <ListView items={tasks.filter(t => showDone || !finished(t)).sort(byDate)} empty="Nothing to show for this job." />
         <Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} />
       </>}
     </>}
@@ -200,8 +200,8 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     {!jobs.length && <p className="muted">No {status} jobs.</p>}
     <div className="cards jobcards">{jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
-      <span className="muted">{[contactNames(j), j.pm && `PM: ${shown(data.members, j.pm)}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at).length} open`].filter(Boolean).join(' · ')}</span>
-      <CardAssignments items={data.tasks.filter(t => t.job_id === j.id && t.kind === 'todo' && !t.done_at).sort(byDate)} />
+      <span className="muted">{[contactNames(j), j.pm && `PM: ${shown(data.members, j.pm)}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at && !t.parent_id).length} open`].filter(Boolean).join(' · ')}</span>
+      <CardAssignments items={data.tasks.filter(t => t.job_id === j.id && t.kind === 'todo' && !t.parent_id && !t.done_at).sort(byDate)} />
     </button>)}</div>
   </>
 }
