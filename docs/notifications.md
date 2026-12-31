@@ -18,6 +18,9 @@ These go to everyone whose position is PM or Senior PM (Settings > Team). If nob
 
 Tapping a notification opens the task.
 
+## Reminders
+Anyone can send one from a task to one teammate. In app only; private tasks can't be shared this way.
+
 ## Turning it on (each person, each device)
 - **iPhone or iPad (iOS 16.4+):** open the app in Safari, Share, **Add to Home Screen**, open it from that icon, then Settings > Turn on notifications.
 - **Android or computer:** Settings > Turn on notifications.

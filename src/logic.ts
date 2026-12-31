@@ -35,7 +35,7 @@ export const endTime = (start: string | null | undefined, length: number | null 
   return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`
 }
 
-export const noticeLabel = (kind: string) => ({ assigned: 'Assigned to you', rescheduled: 'Date changed', checked: 'Checked off', completed: 'List finished', moved: 'Rescheduled' })[kind] ?? 'Notice'
+export const noticeLabel = (kind: string) => ({ assigned: 'Assigned to you', rescheduled: 'Date changed', checked: 'Checked off', completed: 'List finished', moved: 'Rescheduled', reminder: 'Reminder' })[kind] ?? 'Notice'
 
 /** Names typed before, plus JobTread vendors: one of each, ignoring capitals. */
 export const subcontractorNames = (data: { subcontractors: { name: string }[]; vendors: { name: string }[] }) =>

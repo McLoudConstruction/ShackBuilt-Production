@@ -168,3 +168,4 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--top);ba
 .error,.exit{top:var(--top)}
 dialog.schedpick{width:min(1100px,calc(100% - 16px));background:var(--paper)}
 .schedpick .usedday{width:100%;margin-bottom:8px}.schedpick .teamday .scroller{height:max(320px,calc(100dvh - 340px))}
+.remind{display:flex;gap:8px;align-items:end}.remind .field{flex:1;min-width:0;margin:0}.remind button{height:42px;flex:none}

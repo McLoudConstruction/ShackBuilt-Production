@@ -1,7 +1,7 @@
 import { PickDay } from './Schedule'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type ExtraBlock, type ItemPhoto, type Task, type Job, type Member } from './db'
-import { addedBy, byDate, endTime, finished, isOn, lineStatus, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
+import { hasEmail, byPosition, addedBy, byDate, endTime, finished, isOn, lineStatus, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
 export async function shrink(file: File): Promise<Blob> {
@@ -176,6 +176,30 @@ export function DurationSelect({ value, onChange, disabled }: { value: number | 
     <option value="">Not set</option>
     {options.map(m => <option key={m} value={m}>{span(m)}{m === 240 && ' (half day)'}{m >= DAY && `, ${WORK_HOURS}${m > DAY ? ' daily' : ''}`}</option>)}
   </select></label>
+}
+
+/** Puts "Reminder: task" in one teammate's notifications. */
+function Remind({ t }: { t: Task }) {
+  const { members } = useContext(Team)
+  // Only people with a login have anywhere to see it.
+  const people = members.filter(hasEmail).sort(byPosition)
+  const [to, setTo] = useState(() => assignees(t).find(e => people.some(m => m.email === e)) ?? '')
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  return <div className="wide">
+    <div className="remind">
+      <label className="field"><span>Remind someone</span><select value={to} onChange={e => { setTo(e.target.value); setMsg('') }}>
+        <option value="">Choose a person</option>{people.map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}</select></label>
+      <button type="button" disabled={!to || busy} onClick={async () => {
+        setBusy(true)
+        const ok = await run(db.rpc('send_reminder', { task: t.id, person: to }))
+        setBusy(false)
+        const who = people.find(m => m.email === to)
+        setMsg(ok && who ? `Reminder sent to ${displayName(who)}.` : "That didn't send. Try again.")
+      }}>Send reminder</button>
+    </div>
+    {msg && <p role="status" className="muted">{msg}</p>}
+  </div>
 }
 
 export function MemberPicker({ label, value, onChange, disabled }: { label: string; value: string[]; onChange: (v: string[]) => void; disabled?: boolean }) {
@@ -409,6 +433,7 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
       {t.internal && <Field label="Name from the sheet" value={t.internal} onSave={internal => set({ internal })} />}
       <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
       <TaskPhotos id={t.id} canDelete={canDelete} />
+      {!t.private_to && <Remind t={t} />}
       <SaveButton onClick={save} />
       {t.private_to && <button type="button" onClick={() => set({ private_to: null })}>Share with the team</button>}
       {canDelete && <button type="button" className="danger" onClick={async () => {
