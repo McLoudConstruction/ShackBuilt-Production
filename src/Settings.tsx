@@ -11,7 +11,7 @@ export function Settings({ members, email }: { members: Member[]; email: string 
   const [msg, setMsg] = useState('')
   const [tab, setTab] = useState<'account' | 'notifications' | 'team'>('account')
   const tabs = [['account', 'Account'], ['notifications', 'Notifications'], ...(admin ? [['team', 'Team'] as const] : [])] as const
-  return <>
+  return <div className="settings">
     <nav className="subnav">{tabs.map(([t, label]) => <button key={t} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}>{label}</button>)}</nav>
     {tab === 'account' && <>
     <section><h2>Your account</h2>
@@ -37,5 +37,5 @@ export function Settings({ members, email }: { members: Member[]; email: string 
     </>}
     {tab === 'notifications' && <PushSettings />}
     {tab === 'team' && admin && <TeamList members={members} email={email} />}
-  </>
+  </div>
 }

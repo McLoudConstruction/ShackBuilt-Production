@@ -149,3 +149,10 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
 @media (min-width:700px) and (orientation:landscape){
   .cards.jobcards{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max(240px,calc((100dvh - 250px) / 2))}
 }
+.settings{max-width:640px;margin:0 auto}.settings .subnav{display:flex;margin-bottom:12px}.settings .subnav button{flex:1;padding:12px 0;font-size:14px}
+.person{border-top:1px solid var(--line)}
+.who-row{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:0;background:none;color:var(--ink);text-align:left;padding:12px 2px}
+.who-row .dot{width:14px;height:14px;flex:none}.who-row span{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}.who-row b{color:#636a72;font-size:20px;font-weight:400}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:0 0 14px;align-items:end}.pair .field{margin:0}
+.invite{display:flex;gap:8px;align-items:end}.invite .field{flex:1;min-width:0}.invite button{height:44px;flex:none}
+@media (max-width:420px){.pair{grid-template-columns:minmax(0,1fr)}}
