@@ -169,3 +169,5 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:var(--top);ba
 dialog.schedpick{width:min(1100px,calc(100% - 16px));background:var(--paper)}
 .schedpick .usedday{width:100%;margin-bottom:8px}.schedpick .teamday .scroller{height:max(320px,calc(100dvh - 340px))}
 .remind{display:flex;gap:8px;align-items:end}.remind .field{flex:1;min-width:0;margin:0}.remind button{height:42px;flex:none}
+.subcontact{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 10px}.subcontact .field{margin:0}
+.reach{grid-column:1/-1;display:flex;gap:10px;margin:4px 0}.reach a{border:1px solid var(--slate);border-radius:4px;padding:8px 18px;color:var(--slate);text-decoration:none}

@@ -2,7 +2,7 @@ import { createPortal } from 'react-dom'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Member, type Task } from './db'
 import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay, byPosition } from './logic'
-import { DateField, Me, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
+import { DateField, Me, DurationSelect, ExtraDays, MemberPicker, SubContact, TaskRow, Team, TimeField } from './ui'
 
 /** A new task for anyone to add: on a job or the shop, optionally with a subcontractor, crew and day. */
 export function AddTodo({ jobs, jobId, on = null, onClose }: { jobs: Job[]; jobId?: string; on?: string | null; onClose?: () => void }) {
@@ -38,6 +38,7 @@ export function AddTodo({ jobs, jobId, on = null, onClose }: { jobs: Job[]; jobI
       {jobs.filter(j => j.status !== 'complete').map(j => <option key={j.id} value={j.id}>{j.name || 'Untitled job'}</option>)}
     </select></label>}
     <label className="field"><span>Subcontractor</span><input value={sub} list="subcontractors" onChange={e => setSub(e.target.value)} /></label>
+    <SubContact name={sub} />
     <MemberPicker label="Our crew" value={who} onChange={setWho} />
     <PickDay crew={who} date={date} onPick={d => { setDate(d); setExtra(after(extra, d)) }} />
     <DateField label="Scheduled" value={date} onSave={d => { setDate(d); setExtra(after(extra, d)) }} />

@@ -14,8 +14,9 @@ export type Member = { email: string; name: string; role: 'admin' | 'member'; co
 export type Notice = { id: string; recipient: string; task_id: string | null; kind: 'assigned' | 'rescheduled' | 'checked' | 'completed' | 'moved' | 'reminder'; job_id?: string | null; title: string; body: string; created_at: string; read_at: string | null }
 export type JobForm = { id: string; job_id: string; kind: FormKind; form_date: string; filled_by: string; filled_by_name: string; checks: Record<string, boolean>; answers: Record<string, string>; signatures: Record<string, { image: string; name: string; at: string }>; created_at: string; saved_at: string | null; updated_at: string }
 export type ItemPhoto = { id: string; item_id: string; path: string; after: boolean; created_at: string }
+export type Sub = { name: string; contact?: string; phone?: string; email?: string }
 export type Vendor = { jobtread_id: string; name: string }
-export type Data = { item_photos: ItemPhoto[]; subcontractors: { name: string }[]; vendors: Vendor[]; notifications: Notice[]; members: Member[]; jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
+export type Data = { item_photos: ItemPhoto[]; subcontractors: Sub[]; vendors: Vendor[]; notifications: Notice[]; members: Member[]; jobs: Job[]; tasks: Task[]; meetings: Meeting[]; events: Ev[]; photos: Photo[] }
 export type Snapshot = { imported?: boolean; jobs: (Job & { done: Task[]; next: Task[]; todos?: Task[]; meetingNotes: string })[]; events: Ev[]; checklist: (Task & { jobName: string })[] }
 
 const order = { jobs: 'created_at', tasks: 'created_at', meetings: 'meeting_date', events: 'created_at', photos: 'created_at', members: 'email', notifications: 'created_at', vendors: 'name', item_photos: 'created_at', subcontractors: 'name' } as const

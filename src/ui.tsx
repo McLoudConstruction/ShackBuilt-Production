@@ -1,6 +1,6 @@
 import { PickDay } from './Schedule'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { db, run, type ExtraBlock, type ItemPhoto, type Task, type Job, type Member } from './db'
+import { db, run, type ExtraBlock, type ItemPhoto, type Task, type Job, type Member, type Sub } from './db'
 import { hasEmail, byPosition, addedBy, byDate, endTime, finished, isOn, lineStatus, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
@@ -14,7 +14,7 @@ export async function shrink(file: File): Promise<Blob> {
 
 /** The person logged in. */
 export const Me = createContext<{ name: string; email: string }>({ name: '', email: '' })
-export const Team = createContext<{ members: Member[]; admin: boolean; tasks: Task[]; photos: ItemPhoto[]; jobs: Job[] }>({ members: [], admin: false, tasks: [], photos: [], jobs: [] })
+export const Team = createContext<{ members: Member[]; admin: boolean; tasks: Task[]; photos: ItemPhoto[]; jobs: Job[]; subs: Sub[] }>({ members: [], admin: false, tasks: [], photos: [], jobs: [], subs: [] })
 
 const BUCKET = 'checklist-photos' // item photos; the name is from when only checklists had them
 
@@ -133,8 +133,8 @@ function TimeWheels({ label, value, onDone, onClose }: { label: string; value: s
   const dialog = useRef<HTMLDialogElement>(null)
   const h = useRef<HTMLDivElement>(null), m = useRef<HTMLDivElement>(null), ap = useRef<HTMLDivElement>(null)
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal() }, [])
-  // Opens on the saved time, or 7:00 AM.
-  const [hour, minute] = (value || '07:00').split(':')
+  // Opens on the saved time, or 8:00 AM.
+  const [hour, minute] = (value || '08:00').split(':')
   const hours = Array.from({ length: 12 }, (_, i) => String(i + 1)), halves = ['AM', 'PM']
   // Keeps an earlier off-quarter time selectable.
   const mins = [...new Set(['00', '15', '30', '45', minute])].sort()
@@ -199,6 +199,21 @@ function Remind({ t }: { t: Task }) {
       }}>Send reminder</button>
     </div>
     {msg && <p role="status" className="muted">{msg}</p>}
+  </div>
+}
+
+/** The person to reach at a subcontractor. Saved against the name, so it's typed once. */
+export function SubContact({ name }: { name: string }) {
+  const known = useContext(Team).subs.find(s => s.name.toLowerCase() === name.trim().toLowerCase())
+  if (!name.trim()) return null
+  const phone = known?.phone?.replace(/[^\d+]/g, ''), email = known?.email
+  const save = (field: string) => (value: string) => { run(db.rpc('save_sub_contact', { sub: name, field, value })) }
+  // Keyed by name, so switching subcontractors never carries one's details to another.
+  return <div className="subcontact wide" key={name.trim().toLowerCase()}>
+    <Field label="Contact" value={known?.contact ?? ''} onSave={save('contact')} onLeave />
+    <Field label="Phone #" type="tel" value={known?.phone ?? ''} onSave={save('phone')} onLeave />
+    <Field label="Email" type="email" value={known?.email ?? ''} onSave={save('email')} onLeave />
+    {(phone || email) && <p className="reach">{phone && <><a href={`tel:${phone}`}>Call</a><a href={`sms:${phone}`}>Text</a></>}{email && <a href={`mailto:${email}`}>Email</a>}</p>}
   </div>
 }
 
@@ -316,6 +331,7 @@ function LineFields({ t, set, save }: { t: Task; set: (patch: Partial<Task>) => 
   return <>
     <Field label="Line" value={t.title} onSave={title => title.trim() && set({ title })} />
     <Field label="Subcontractor" value={t.assignee} list="subcontractors" onLeave onSave={assignee => set({ assignee: assignee.trim() })} />
+    <SubContact name={t.assignee} />
     <MemberPicker label="Our crew" value={assignees(t)} onChange={v => set(assignment(v))} />
     <DateField label="Day" value={t.scheduled_date} onSave={scheduled_date => set({ scheduled_date, extra_blocks: [] })} />
     <TimeField label="From" value={t.start_time} onSave={start_time => set(start_time ? { start_time } : { start_time, duration_minutes: null })} />
@@ -429,6 +445,7 @@ export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }:
     {open && !isLine && <div className="grid">
       <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />
       <Field label="Subcontractor" value={t.assignee} list="subcontractors" onLeave onSave={assignee => set({ assignee: assignee.trim() })} />
+      <SubContact name={t.assignee} />
       {scheduling}
       {t.internal && <Field label="Name from the sheet" value={t.internal} onSave={internal => set({ internal })} />}
       <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
