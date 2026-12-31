@@ -73,7 +73,7 @@ Deno.serve(async req => {
     const n = claim.data
     if (!n) continue
     const result = await send(n.recipient, {
-      title: `${n.kind === 'assigned' ? 'Assigned to you' : n.kind === 'completed' ? 'Checklist completed' : 'Date changed'}: ${n.title}`, body: n.body, tag: id,
+      title: `${n.kind === 'assigned' ? 'Assigned to you' : n.kind === 'completed' ? 'List finished' : n.kind === 'moved' ? 'Rescheduled' : 'Date changed'}: ${n.title}`, body: n.body, tag: id,
     })
     sent += result.sent
     if (result.retry) await db.from('notifications').update({ pushed_at: null }).eq('id', id)

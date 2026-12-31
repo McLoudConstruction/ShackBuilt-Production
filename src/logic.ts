@@ -35,19 +35,7 @@ export const endTime = (start: string | null | undefined, length: number | null 
   return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`
 }
 
-export const noticeLabel = (kind: string) => ({ assigned: 'Assigned to you', rescheduled: 'Date changed', checked: 'Checked off', completed: 'Checklist completed' })[kind] ?? 'Notice'
-
-export const CHECKLIST_KINDS: Record<string, string> = {
-  punch: 'Punch list',
-  precon: 'Pre-construction',
-  materials: 'Materials and orders',
-  permits: 'Permits and inspections',
-  safety: 'Site safety',
-  daily: 'Daily closeout',
-  cleanup: 'Final cleanup',
-  closeout: 'Job closeout and handover',
-  general: 'General to-do',
-}
+export const noticeLabel = (kind: string) => ({ assigned: 'Assigned to you', rescheduled: 'Date changed', checked: 'Checked off', completed: 'List finished', moved: 'Rescheduled' })[kind] ?? 'Notice'
 
 /** Names typed before, plus JobTread vendors: one of each, ignoring capitals. */
 export const subcontractorNames = (data: { subcontractors: { name: string }[]; vendors: { name: string }[] }) =>
@@ -160,24 +148,37 @@ export function week(date: string, offset = 0) {
   return `${fmt(mon)} to ${fmt(addDays(mon, 6))}`
 }
 
-/** What the open meeting shows: active jobs, tasks finished since the last closed meeting, open tasks. */
+/** What the open meeting shows: active jobs with what finished since the last closed meeting and what's still open. */
 export function agenda(data: Data, meeting: Meeting): Snapshot {
   const since = data.meetings.filter(m => m.closed_at && m.id !== meeting.id).map(m => m.closed_at!).sort().pop() ?? ''
   const newly = (d: string | null) => !!d && (!since || Date.parse(d) > Date.parse(since))
   const name = named(data.members)
+  // Private items never reach the meeting, its history or the printout.
+  const shared = data.tasks.filter(t => !t.private_to && (!t.done_at || newly(t.done_at))).sort(byDate)
+  // A line carries its task's title, so printouts say what it belongs to.
+  const under = (t: Task) => t.parent_id ? { ...t, under: data.tasks.find(p => p.id === t.parent_id)?.title } : t
   return {
     jobs: data.jobs.filter(j => j.status === 'active').map(j => {
-      const mine = data.tasks.filter(t => t.job_id === j.id && t.kind !== 'todo')
-      const todos = data.tasks.filter(t => t.job_id === j.id && t.kind === 'todo' && (!t.done_at || newly(t.done_at))).sort(byDate)
-      // A line carries its Assignment's title, so printouts say what it belongs to.
-      const under = (t: Task) => t.parent_id ? { ...t, under: data.tasks.find(p => p.id === t.parent_id)?.title } : t
-      return { ...j, done: mine.filter(t => newly(t.done_at)).map(name), next: mine.filter(t => !t.done_at).map(name), todos: todos.map(t => under(name(t))), meetingNotes: meeting.job_notes[j.id] ?? '' }
+      const mine = shared.filter(t => t.job_id === j.id).map(t => name(under(t)))
+      return { ...j, done: mine.filter(t => t.done_at), next: mine.filter(t => !t.done_at), meetingNotes: meeting.job_notes[j.id] ?? '' }
     }),
     events: data.events.filter(e => e.meeting_id === meeting.id),
-    checklist: data.tasks.filter(t => t.kind === 'check' && !t.job_id && (!t.done_at || newly(t.done_at)))
-      .map(t => ({ ...name(t), jobName: data.jobs.find(j => j.id === t.job_id)?.name ?? 'General' }))
-      .sort((a, b) => a.jobName.localeCompare(b.jobName)),
+    checklist: shared.filter(t => !t.job_id).map(t => ({ ...name(under(t)), jobName: 'Shop' })),
   }
+}
+
+/** A job's tasks as its list shows them. Lines sit under their task, so they aren't listed on their own. */
+export function grouped<T extends Task>(items: T[], now = today()) {
+  const top = items.filter(t => !t.parent_id).sort(byDate)
+  const open = top.filter(t => !t.done_at), soon = addDays(now, 6)
+  const end = (t: T) => lastDay(t)
+  return [
+    { name: 'Late', list: open.filter(t => end(t) && end(t) < now) },
+    { name: 'This week', list: open.filter(t => end(t) >= now && t.scheduled_date! <= soon) },
+    { name: 'Later', list: open.filter(t => end(t) >= now && t.scheduled_date! > soon) },
+    { name: 'No date', list: open.filter(t => !t.scheduled_date) },
+    { name: 'Done', list: top.filter(t => t.done_at).sort((a, b) => b.done_at!.localeCompare(a.done_at!)) },
+  ].filter(g => g.list.length)
 }
 
 type Scheduled = { scheduled_date: string | null; start_time?: string | null; duration_minutes?: number | null; extra_blocks?: { date: string | null; start: string | null; minutes: number | null }[] }

@@ -1,10 +1,13 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type ExtraBlock, type Job, type Member, type Task } from './db'
 import { after, span, byDay, addDays, assignment, blocksOf, colorOf, displayName, isOn, peopleOn, byDate, clock, DAY, daysOn, finished, fmt, fullDays, layout, today, WORK_HOURS, WORKDAY, lastDay } from './logic'
-import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
+import { DateField, Me, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, TimeField } from './ui'
 
-/** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
-export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check'; on?: string | null; onClose?: () => void }) {
+/** A new task for anyone to add: on a job or the shop, optionally with a subcontractor, crew and day. */
+export function AddTodo({ jobs, jobId, on = null, onClose }: { jobs: Job[]; jobId?: string; on?: string | null; onClose?: () => void }) {
+  const { email } = useContext(Me)
+  const [sub, setSub] = useState('')
+  const [mine, setMine] = useState(false)
   const [open, setOpen] = useState(!!onClose) // with onClose, the caller supplies the button
   const close = () => { setOpen(false); onClose?.() }
   const [title, setTitle] = useState('')
@@ -17,27 +20,29 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
   useEffect(() => setDate(on), [on])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New Task' : 'Add Task'}</button>
+  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ New Task</button>
   return <form className="grid todo" onSubmit={async e => {
     e.preventDefault()
     if (!title.trim() || !job || busy) return
     setBusy(true)
-    const ok = await run(db.from('tasks').insert({ kind: kind === 'check' && job !== 'general' ? 'weekly' : kind, job_id: job === 'general' ? null : job, title: title.trim(), assigned_to: who[0] ?? null, ...(who.length > 1 ? assignment(who) : {}), scheduled_date: date, start_time: start, duration_minutes: length, ...(extra.length ? { extra_blocks: extra } : {}) }))
+    const ok = await run(db.from('tasks').insert({ kind: 'todo', job_id: job === 'shop' ? null : job, title: title.trim(), assignee: sub.trim(), private_to: mine ? email : null, assigned_to: who[0] ?? null, ...(who.length > 1 ? assignment(who) : {}), scheduled_date: date, start_time: start, duration_minutes: length, ...(extra.length ? { extra_blocks: extra } : {}) }))
     setBusy(false)
     setFailed(!ok)
-    if (ok) { setTitle(''); setWho([]); setStart(null); setLength(null); setExtra([]); close() }
+    if (ok) { setTitle(''); setSub(''); setMine(false); setWho([]); setStart(null); setLength(null); setExtra([]); close() }
   }}>
     <label className="field wide"><span>Task</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
     {!jobId && <label className="field"><span>Job</span><select value={job} onChange={e => setJob(e.target.value)} required>
       <option value="">Choose a job</option>
-      {kind === 'check' && <option value="general">General (no job)</option>}
+      <option value="shop">Shop (no job)</option>
       {jobs.filter(j => j.status !== 'complete').map(j => <option key={j.id} value={j.id}>{j.name || 'Untitled job'}</option>)}
     </select></label>}
-    <MemberPicker label="Assigned to" value={who} onChange={setWho} />
+    <label className="field"><span>Subcontractor</span><input value={sub} list="subcontractors" onChange={e => setSub(e.target.value)} /></label>
+    <MemberPicker label="Our crew" value={who} onChange={setWho} />
     <DateField label="Scheduled" value={date} onSave={d => { setDate(d); setExtra(after(extra, d)) }} />
     <DurationSelect value={length} onChange={v => { setLength(v); if ((v ?? 0) >= DAY) setStart(null) }} />
     {(length ?? 0) < DAY && <TimeField label="Start time" value={start} onSave={setStart} />}
-    {kind === 'todo' && date && <ExtraDays blocks={extra} first={date} minutes={length} start={start} onChange={setExtra} />}
+    {date && <ExtraDays blocks={extra} first={date} minutes={length} start={start} onChange={setExtra} />}
+    <label className="check wide"><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />Only I can see this</label>
     <button className="primary" disabled={busy}>Add Task</button>
     <button type="button" onClick={close}>Cancel</button>
     {failed && <p role="alert" className="wide late">That didn't save. Check your connection and try again.</p>}
@@ -195,8 +200,8 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
   const [day, setDay] = useState(today)
   const [showDone, setShowDone] = useState(false)
   const [adding, setAdding] = useState(false)
-  const jobName = (t: Task) => data.jobs.find(j => j.id === t.job_id)?.name ?? 'General'
-  const mine = data.tasks.filter(t => t.kind === 'todo' && (!who || isOn(t, who))).sort(byDate)
+  const jobName = (t: Task) => data.jobs.find(j => j.id === t.job_id)?.name ?? 'Shop'
+  const mine = data.tasks.filter(t => !who || isOn(t, who)).sort(byDate)
   return <>
     <div className="tabs">
       {(['day', 'list', ...canTeam ? ['team' as const] : []] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{{ day: 'Day', list: 'List', team: 'Team' }[v]}</button>)}
@@ -204,12 +209,12 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
         <option value={email}>My items</option><option value="">Everyone</option>
         {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}
       </select>}
-      {admin && <button className="plus" aria-label="New Task" title="New Task" aria-haspopup="dialog" onClick={() => setAdding(true)}>+</button>}
+       {<button className="plus" aria-label="New Task" title="New Task" aria-haspopup="dialog" onClick={() => setAdding(true)}>+</button>}
       {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
     </div>
-    {admin && adding && <Modal label="New Task" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'list' ? null : day} onClose={() => setAdding(false)} /></Modal>}
+    {adding && <Modal label="New Task" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'list' ? null : day} onClose={() => setAdding(false)} /></Modal>}
     {view === 'team'
-      ? <DayView key="team" team={data.members} items={data.tasks.filter(t => t.kind === 'todo').sort(byDate)} day={day} setDay={setDay} jobName={jobName} />
+      ? <DayView key="team" team={data.members} items={[...data.tasks].sort(byDate)} day={day} setDay={setDay} jobName={jobName} />
       : view === 'day'
       ? <div className="daysplit"><div><DayView items={mine} day={day} setDay={setDay} jobName={jobName} /></div><Ahead items={mine} day={day} jobName={jobName} /></div>
       : <ListView items={mine.filter(t => showDone || !finished(t))} jobName={jobName} />}

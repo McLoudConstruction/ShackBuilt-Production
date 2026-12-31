@@ -1,12 +1,12 @@
 import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type Job, type Photo, type Task } from './db'
-import { finished, stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
+import { finished, grouped, stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
 import { Forms } from './Forms'
 import { AddTodo, DayView, ListView } from './Schedule'
-import { Checklists, type Focus } from './Checklists'
 import { Add, addTask, DateField, Field, shrink, TaskRow, Team } from './ui'
 
 function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
+  const { admin } = useContext(Team)
   const [urls, setUrls] = useState<Record<string, string>>({})
   const [status, setStatus] = useState('')
   const key = photos.map(p => p.path).join('|')
@@ -34,7 +34,7 @@ function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
     <div className="photos">{photos.map(p => <figure key={p.id}>
       {urls[p.path] && <a href={urls[p.path]} target="_blank" rel="noreferrer"><img src={urls[p.path]} alt={p.caption || 'Job photo'} loading="lazy" /></a>}
       <Field label="Caption" value={p.caption} onSave={caption => run(db.from('photos').update({ caption }).eq('id', p.id))} />
-      <button className="danger" onClick={async () => { if (confirm('Delete this photo?') && await run(db.from('photos').delete().eq('id', p.id))) await db.storage.from('job-photos').remove([p.path]) }}>Delete</button>
+      {admin && <button className="danger" onClick={async () => { if (confirm('Delete this photo?') && await run(db.from('photos').delete().eq('id', p.id))) await db.storage.from('job-photos').remove([p.path]) }}>Delete</button>}
     </figure>)}</div>
   </section>
 }
@@ -103,11 +103,10 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
 
 // Label and icon path for each tab.
 const JOB_TABS = {
-  details: ['Details', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01'],
-  assignments: ['Tasks', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],
+  tasks: ['Tasks', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],
   schedule: ['Schedule', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
+  details: ['Info', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01'],
   photos: ['Photos', 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'],
-  checklists: ['Checklists', 'M5 4h14v17H5zM9 4V3h6v1M8 11l2 2 3-3M8 17h8'],
   forms: ['Forms', 'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4'],
 }
 
@@ -121,12 +120,28 @@ function MapAddress({ address }: { address: string }) {
   </details>
 }
 
-export function JobDetail({ data, job, email, focus, clearFocus, back, backLabel = 'All jobs' }: { data: Data; job: Job; email: string; focus: Focus | null; clearFocus: () => void; back: () => void; backLabel?: string }) {
+/** Everything to do on a job, in one list. */
+function JobTasks({ jobId, tasks, focus }: { jobId: string; tasks: Task[]; focus: string }) {
+  const [showDone, setShowDone] = useState(() => tasks.some(t => t.id === focus && !!t.done_at))
+  const groups = grouped(tasks)
+  return <section>
+    <Add placeholder="Type a task, then press Add" onAdd={addTask(jobId)} />
+    {!groups.length && <p className="muted">Nothing on this job yet.</p>}
+    {groups.map(g => g.name === 'Done' ? <div key={g.name}>
+      <button type="button" className="link" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>{showDone ? '▾' : '▸'} Done ({g.list.length})</button>
+      {showDone && g.list.map(t => <TaskRow key={t.id} t={t} start={t.id === focus} />)}
+    </div> : <div key={g.name}>
+      <h3 className={g.name === 'Late' ? 'late' : ''}>{g.name}</h3>
+      {g.list.map(t => <TaskRow key={t.id} t={t} start={t.id === focus} />)}
+    </div>)}
+  </section>
+}
+
+export function JobDetail({ data, job, focus, clearFocus, back, backLabel = 'All jobs' }: { data: Data; job: Job; /** A task to open, from a notification. */ focus: string; clearFocus: () => void; back: () => void; backLabel?: string }) {
   const set = (patch: Partial<Job>) => run(db.from('jobs').update(patch).eq('id', job.id))
   const tasks = data.tasks.filter(t => t.job_id === job.id)
   const photos = data.photos.filter(p => p.job_id === job.id)
-  const { admin } = useContext(Team)
-  const [tab, setTab] = useState<keyof typeof JOB_TABS>(focus ? 'checklists' : 'details')
+  const [tab, setTab] = useState<keyof typeof JOB_TABS>('tasks')
   const [day, setDay] = useState(today)
   const [view, setView] = useState<'day' | 'list'>('day')
   const [showDone, setShowDone] = useState(false)
@@ -141,24 +156,18 @@ export function JobDetail({ data, job, email, focus, clearFocus, back, backLabel
     {tab === 'details' && <>
       <JobDetails job={job} set={set} />
     </>}
-    {tab === 'assignments' && <section><h3>Tasks</h3>{tasks.filter(t => t.kind === 'todo' && !t.parent_id).sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
-      {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>}
+    {tab === 'tasks' && <JobTasks jobId={job.id} tasks={tasks} focus={focus} />}
     {tab === 'schedule' && <>
       <div className="tabs">
         {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
         {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
       </div>
-      {view === 'day' ? <>
-        <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
-        <section><h3>Weekly tasks</h3>{tasks.filter(t => t.kind !== 'todo').map(t => <TaskRow key={t.id} t={t} plan />)}<Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} /></section>
-      </> : <>
-        {/* Dated items first, in date order; undated ones follow. */}
-        <ListView items={tasks.filter(t => showDone || !finished(t)).sort(byDate)} empty="Nothing to show for this job." />
-        <Add placeholder="Add a task" onAdd={addTask('weekly', job.id)} />
-      </>}
+      <AddTodo jobs={data.jobs} jobId={job.id} on={view === 'day' ? day : null} />
+      {view === 'day' ? <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
+        // Dated tasks first, in date order; undated ones follow.
+        : <ListView items={tasks.filter(t => showDone || !finished(t)).sort(byDate)} empty="Nothing to show for this job." />}
     </>}
     {tab === 'photos' && <Photos jobId={job.id} photos={photos} />}
-    {tab === 'checklists' && <Checklists data={data} jobId={job.id} email={email} focus={focus} />}
     {tab === 'forms' && <Forms job={job} />}
   </>
 }
@@ -201,7 +210,7 @@ export function JobList({ data, open }: { data: Data; open: (id: string) => void
     <div className="cards jobcards">{jobs.map(j => <button key={j.id} className="card" onClick={() => open(j.id)}>
       <strong>{j.name}</strong>
       <span className="muted">{[contactNames(j), j.pm && `PM: ${shown(data.members, j.pm)}`, j.status !== 'complete' && j.kickoff_date && j.kickoff_date >= today() && `Kickoff: ${fmt(j.kickoff_date)}`, j.target_date && `Finish: ${fmt(j.target_date)}`, `${data.tasks.filter(t => t.job_id === j.id && !t.done_at && !t.parent_id).length} open`].filter(Boolean).join(' · ')}</span>
-      <CardAssignments items={data.tasks.filter(t => t.job_id === j.id && t.kind === 'todo' && !t.parent_id && !t.done_at).sort(byDate)} />
+      <CardAssignments items={data.tasks.filter(t => t.job_id === j.id && !t.parent_id && !t.done_at).sort(byDate)} />
     </button>)}</div>
   </>
 }

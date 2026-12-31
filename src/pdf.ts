@@ -18,7 +18,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
   const lines = (n: number) => { doc.setDrawColor(150); doc.setLineWidth(.6); for (let i = 0; i < n; i++) { room(22); y += 22; doc.line(L + 10, y, R, y) } }
   const box = (t: Task) => {
     room(t.note ? 44 : 18); y += 4
-    const who = [t.assignee && `Subcontractor: ${t.assignee}`, t.who && `Assigned: ${t.who}`, t.internal && `Internal: ${t.internal}`, t.scheduled_date && `Scheduled: ${when(t)}`].filter(Boolean).join('; ')
+    const who = [t.assignee && `Subcontractor: ${t.assignee}`, t.who && `Crew: ${t.who}`, t.internal && `Internal: ${t.internal}`, t.scheduled_date && `Scheduled: ${when(t)}`].filter(Boolean).join('; ')
     text((t.under ? `${t.under}: ` : '') + t.title + (who ? `   (${who})` : ''), 10, 'normal', L + 24)
     doc.setDrawColor(40); doc.setLineWidth(.8); doc.rect(L + 8, y - 9, 9, 9)
     if (t.done_at) { doc.line(L + 10, y - 5, L + 12, y - 2); doc.line(L + 12, y - 2, L + 15, y - 7) }
@@ -36,7 +36,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
     text(j.name || 'Untitled job', 11, 'bold')
     text(`PM: ${j.pm || '__________'}     Target finish: ${j.target_date || '__________'}`)
     if (j.blockers) text(`Status and blockers: ${j.blockers}`)
-    for (const [label, list] of [['Completed this week', j.done], ['To complete next week', j.next]] as const) {
+    for (const [label, list] of [['Completed this week', j.done], ['Still open', j.next]] as const) {
       y += 4; text(label, 9, 'bold'); list.forEach(box); if (!list.length) lines(1)
     }
     if (j.todos?.length) { y += 4; text('Tasks', 9, 'bold'); j.todos.forEach(box) }
@@ -53,7 +53,7 @@ export async function makePdf(m: Meeting, s: Snapshot) {
     }
   }
   if (s.checklist.length) {
-    head('TASKS'); let group = ''
+    head('SHOP'); let group = ''
     for (const t of s.checklist) { if (t.jobName !== group) { group = t.jobName; y += 6; text(group, 10, 'bold') } box(t) }
   }
   head('ACTION ITEMS AND NOTES'); if (m.notes) text(m.notes); lines(6)
@@ -65,6 +65,6 @@ export function asText(m: Meeting, s: Snapshot) {
   return [`Production Meeting ${m.meeting_date}`, '', 'Jobs',
     ...s.jobs.flatMap(j => [`- ${[j.name, j.pm, j.target_date, j.blockers, j.meetingNotes].filter(Boolean).join(' | ')}`, ...j.done.map(task), ...j.next.map(task), ...(j.todos ?? []).map(task)]),
     '', 'Kickoffs and handovers', ...s.events.map(e => `- ${[e.job, e.pm, e.event_date, e.details, e.notes].filter(Boolean).join(' | ')}`),
-    '', 'Tasks', ...s.checklist.map(t => `- ${t.jobName}: ${t.title}${t.done_at ? ' (done)' : ''}`),
+    '', 'Shop', ...s.checklist.map(t => `- ${t.title}${t.done_at ? ' (done)' : ''}`),
     '', 'Notes', m.notes].join('\n')
 }

@@ -3,7 +3,7 @@ import { db, run, type Job, type JobForm } from './db'
 import { FORMS, formDef, type FormKind } from './forms'
 import { fmt, today } from './logic'
 import { SignaturePad } from './Signature'
-import { DateField, Field, Me } from './ui'
+import { DateField, Field, Me, Team } from './ui'
 
 /** Loaded per job, not with everything else: signatures are images. */
 function useForms(jobId: string) {
@@ -34,6 +34,7 @@ const readDraft = (key: string): Draft | null => { try { return JSON.parse(local
 /** Changes stay on screen until Finish is pressed; nothing is recorded before that. */
 function Form({ job, initial, back }: { job: Job; initial: Draft; back: () => void }) {
   const me = useContext(Me)
+  const { admin } = useContext(Team)
   const [form, setForm] = useState(initial)
   const [busy, setBusy] = useState(false)
   const isNew = !initial.updated_at
@@ -109,7 +110,7 @@ function Form({ job, initial, back }: { job: Job; initial: Draft; back: () => vo
       })}
       <div className="actions">
         <button className="primary finish" disabled={busy} onClick={finish}>{busy ? 'Saving…' : 'Finish & Send to JobTread'}</button>
-        {!isNew && !locked && <button className="danger" onClick={async () => { if (confirm('Delete this form?') && await run(db.from('job_forms').delete().eq('id', form.id))) back() }}>Delete form</button>}
+        {!isNew && !locked && admin && <button className="danger" onClick={async () => { if (confirm('Delete this form?') && await run(db.from('job_forms').delete().eq('id', form.id))) back() }}>Delete form</button>}
       </div>
       <p className="muted">JobTread sending isn't connected yet. Finished forms are saved here and wait to be sent.</p>
       <p role="status" className="muted">{[open && `${open} item${open > 1 ? 's' : ''} not checked`, msg].filter(Boolean).join(' · ')}</p>

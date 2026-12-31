@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { db, run, type ExtraBlock, type Task, type Job, type Member } from './db'
+import { db, run, type ExtraBlock, type ItemPhoto, type Task, type Job, type Member } from './db'
 import { addedBy, byDate, endTime, finished, isOn, lineStatus, minutes, after, addDays, shown, assignees, assignment, clock, peopleOn, DAY, daysOn, displayName, fullDays, lastDay, span, today, when, WORK_HOURS } from './logic'
 
 /** Downscale before upload: phone photos are large and storage is limited. */
@@ -13,7 +13,56 @@ export async function shrink(file: File): Promise<Blob> {
 
 /** The person logged in. */
 export const Me = createContext<{ name: string; email: string }>({ name: '', email: '' })
-export const Team = createContext<{ members: Member[]; admin: boolean; tasks: Task[] }>({ members: [], admin: false, tasks: [] })
+export const Team = createContext<{ members: Member[]; admin: boolean; tasks: Task[]; photos: ItemPhoto[] }>({ members: [], admin: false, tasks: [], photos: [] })
+
+const BUCKET = 'checklist-photos' // item photos; the name is from when only checklists had them
+
+async function addPhotos(itemId: string, files: File[], after: boolean) {
+  let failed = 0
+  for (const f of files) {
+    try {
+      const path = `${itemId}/${crypto.randomUUID()}.jpg`
+      const { error } = await db.storage.from(BUCKET).upload(path, await shrink(f), { contentType: 'image/jpeg' })
+      if (error) throw error
+      if (!await run(db.from('item_photos').insert({ item_id: itemId, path, after }))) failed++
+    } catch { failed++ }
+  }
+  return failed
+}
+
+/** Before and after photos of one task. Signed links are only asked for while it's open. */
+function TaskPhotos({ id, canDelete }: { id: string; canDelete: boolean }) {
+  const photos = useContext(Team).photos.filter(p => p.item_id === id)
+  const [urls, setUrls] = useState<Record<string, string>>({})
+  const [status, setStatus] = useState('')
+  const key = photos.map(p => p.path).join('|')
+  useEffect(() => {
+    if (!key) return
+    db.storage.from(BUCKET).createSignedUrls(key.split('|'), 3600).then(({ data }) =>
+      setUrls(Object.fromEntries((data ?? []).map(d => [d.path ?? '', d.signedUrl ?? '']))))
+  }, [key])
+  return <div className="wide">
+    {([['Before', false], ['After', true]] as const).map(([label, after]) => <div key={label}>
+      <div className="photos">{photos.filter(p => p.after === after).map(p => <figure key={p.id}>
+        <small>{label}</small>
+        {urls[p.path] && <a href={urls[p.path]} target="_blank" rel="noreferrer"><img src={urls[p.path]} alt={`${label} photo`} loading="lazy" /></a>}
+        {canDelete && <button type="button" className="danger" onClick={async () => {
+          if (!confirm('Delete this photo?')) return
+          await run(db.storage.from(BUCKET).remove([p.path])); await run(db.from('item_photos').delete().eq('id', p.id))
+        }}>Delete</button>}
+      </figure>)}</div>
+      <label className="upload">Add {label.toLowerCase()} photo<input type="file" accept="image/*" multiple onChange={async e => {
+        const files = Array.from(e.target.files ?? [])
+        e.target.value = ''
+        if (!files.length) return
+        setStatus('Uploading…')
+        const failed = await addPhotos(id, files, after)
+        setStatus(failed ? `${failed} photo(s) didn't upload. Try again.` : '')
+      }} /></label>
+    </div>)}
+    {status && <p role="status" className="muted">{status}</p>}
+  </div>
+}
 
 /** One day by default. With `many`, taps toggle days and Done returns them all. */
 function Calendar({ label, value, onDone, onClose, many }: { label: string; value: string; onDone: (v: string | null) => void; onClose: () => void; many?: { chosen: string[]; after: string; done: (days: string[]) => void } }) {
@@ -232,19 +281,12 @@ export function Add({ placeholder, onAdd, optional, button = 'Add' }: { placehol
   </form>
 }
 
-/** Admins, and whoever is on the Assignment, can fill in its lines. */
-function useLineEditor(parentId: string | null | undefined) {
-  const { admin, tasks } = useContext(Team)
-  const { email } = useContext(Me)
-  const parent = tasks.find(p => p.id === parentId)
-  return admin || (!!parent && isOn(parent, email))
-}
-
 /** Fields save as they change, and closing one saves what's still typed, so this only needs to close and say so. */
 const SaveButton = ({ onClick }: { onClick: () => void }) => <button type="button" className="primary wide" onClick={onClick}>Save</button>
 
 /** A line's editor: who, the day, a time window and a note. All of it is what the job's schedule shows. */
 function LineFields({ t, set, save }: { t: Task; set: (patch: Partial<Task>) => void; save: () => void }) {
+  const { admin } = useContext(Team)
   const end = endTime(t.start_time, t.duration_minutes)
   return <>
     <Field label="Line" value={t.title} onSave={title => title.trim() && set({ title })} />
@@ -259,30 +301,30 @@ function LineFields({ t, set, save }: { t: Task; set: (patch: Partial<Task>) => 
     }} />
     <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
     <SaveButton onClick={save} />
-    <button className="danger" onClick={() => confirm(`Delete "${t.title}"?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>
+    {admin && <button type="button" className="danger" onClick={() => confirm(`Delete "${t.title}"?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>}
   </>
 }
 
 /** The optional breakdown under an Assignment. */
 function Lines({ t }: { t: Task }) {
   const { tasks } = useContext(Team)
-  const canEdit = useLineEditor(t.id)
   const lines = tasks.filter(l => l.parent_id === t.id)
   const [open, setOpen] = useState(false)
-  if (!lines.length && !canEdit) return null
   return <div className="lines">
     <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>
       {open ? '▾' : '▸'} {lines.length ? `${lines.filter(l => l.done_at).length} of ${lines.length} confirmed` : 'Break it down'}
     </button>
     {open && <>
       {[...lines].sort(byDate).map(l => <TaskRow key={l.id} t={l} nested />)}
-      {canEdit && <Add placeholder="Add a line (plumber, electrician…)" onAdd={title => run(db.from('tasks').insert({ parent_id: t.id, job_id: t.job_id, kind: 'todo', title }))} />}
+      <Add placeholder="Add a line (plumber, electrician…)" onAdd={title => run(db.from('tasks').insert({ parent_id: t.id, job_id: t.job_id, kind: 'todo', title, private_to: t.private_to ?? null }))} />
     </>}
   </div>
 }
 
-export function TaskRow({ t, plan, jobName, summary, time, card, tag, nested }: { t: Task; tag?: string; plan?: boolean; jobName?: string; summary?: boolean; time?: string; card?: boolean; /** A line shown under its Assignment. */ nested?: boolean }) {
-  const [open, setOpen] = useState(false)
+export function TaskRow({ t, jobName, summary, time, card, tag, nested, start }: { t: Task; tag?: string; jobName?: string; summary?: boolean; time?: string; card?: boolean; /** A line shown under its task. */ nested?: boolean; /** Opens and scrolls here, from a notification. */ start?: boolean }) {
+  const [open, setOpen] = useState(!!start)
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (start) { setOpen(true); row.current?.scrollIntoView({ block: 'center' }) } }, [start])
   const [more, setMore] = useState(false)
   const [saved, setSaved] = useState(false)
   const save = () => { setOpen(false); setSaved(true) }
@@ -294,12 +336,13 @@ export function TaskRow({ t, plan, jobName, summary, time, card, tag, nested }: 
     window.addEventListener('db-error', clear)
     return () => { clearTimeout(timer); window.removeEventListener('db-error', clear) }
   }, [saved])
-  const { members, admin, tasks } = useContext(Team)
-  const lineEditor = useLineEditor(t.parent_id)
+  const { members, admin, tasks, photos } = useContext(Team)
+  const { email } = useContext(Me)
+  const canDelete = admin || t.private_to === email
   const isLine = !!t.parent_id
   const parts = tasks.filter(l => l.parent_id === t.id)
   const under = isLine && !nested ? tasks.find(p => p.id === t.parent_id)?.title : undefined
-  const locked = t.kind === 'todo' && !admin
+  const pictures = photos.filter(p => p.item_id === t.id).length
   const struck = finished(t) ? 'done' : ''
   // A line can't be confirmed without a day, and an Assignment with lines checks itself off.
   const box = <input type="checkbox" checked={!!t.done_at} disabled={isLine ? !t.done_at && !t.scheduled_date : parts.length > 0}
@@ -310,37 +353,39 @@ export function TaskRow({ t, plan, jobName, summary, time, card, tag, nested }: 
   const late = !t.done_at && !!lastDay(t) && lastDay(t) < today()
   const added = addedBy(members, t.created_by)
   const scheduling = <>
-    <MemberPicker label="Assigned to" value={assignees(t)} disabled={locked} onChange={v => set(assignment(v))} />
-    <DateField label="Scheduled" value={t.scheduled_date} disabled={locked} onSave={scheduled_date => {
+    <MemberPicker label="Our crew" value={assignees(t)} onChange={v => set(assignment(v))} />
+    <DateField label="Scheduled" value={t.scheduled_date} onSave={scheduled_date => {
       const extra = t.extra_blocks ?? [], kept = after(extra, scheduled_date), lost = extra.length - kept.length
       if (lost && !confirm(`This removes ${lost} added day${lost > 1 ? 's' : ''} that would no longer come after the scheduled date.`)) return
       set(lost ? { scheduled_date, extra_blocks: kept } : { scheduled_date })
     }} />
-    <DurationSelect value={t.duration_minutes} disabled={locked} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null } : { duration_minutes })} />
-    {!fullDays(t) && <TimeField label="Start time" value={t.start_time} disabled={locked} onSave={start_time => set({ start_time })} />}
-    {t.kind === 'todo' && t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} minutes={t.duration_minutes} start={t.start_time} disabled={locked} onChange={extra_blocks => set({ extra_blocks })} />}
+    <DurationSelect value={t.duration_minutes} onChange={duration_minutes => set((duration_minutes ?? 0) >= DAY ? { duration_minutes, start_time: null } : { duration_minutes })} />
+    {!fullDays(t) && <TimeField label="Start time" value={t.start_time} onSave={start_time => set({ start_time })} />}
+    {t.scheduled_date && <ExtraDays blocks={t.extra_blocks ?? []} first={t.scheduled_date} minutes={t.duration_minutes} start={t.start_time} onChange={extra_blocks => set({ extra_blocks })} />}
   </>
   // A summary reads as plain text; only admins can open the editor from it.
-  const facts = [['Job', jobName], ['When', when(t) && `${late ? 'Overdue: ' : ''}${when(t)}`], ['Assigned to', people || shown(members, t.internal)], ['Subcontractor', t.assignee], ['Notes', t.note]]
+  const facts = [['Job', jobName], ['When', when(t) && `${late ? 'Overdue: ' : ''}${when(t)}`], ['Our crew', people || shown(members, t.internal)], ['Subcontractor', t.assignee], ['Notes', t.note]]
   const status = isLine && <em className="tag">{lineStatus(t)}</em>
-  return <div className="task">
+  const labels = <>{status}{t.private_to && <em className="tag">Only you</em>}{t.list_title && <em className="tag">{t.list_title}</em>}</>
+  const extra = pictures ? ` · ${pictures} photo${pictures > 1 ? 's' : ''}` : ''
+  const name = t.title || 'Untitled'
+  return <div className="task" ref={row}>
     <div className="line">
       {box}
       {/* A card has no Details link: the whole box beside the checkbox opens it. */}
       {card ? <button type="button" className="open" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span className={struck}>{t.title}</span>
-        <small>{status}{[under, jobName, who].filter(Boolean).join(' · ')}{time && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time}</span>}</small>
+        <span className={struck}>{name}</span>
+        <small>{labels}{[under, jobName, who].filter(Boolean).join(' · ')}{time && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time}</span>}</small>
         {t.note && <small className="pre">{t.note}</small>}
         {added && <small className="added">{added}</small>}
-      </button> : <span className={struck}>{t.title}
-        {!summary && <>
-          <small> {status}{[under, jobName, who].filter(Boolean).join(' · ')}</small>
-          {/* Under a date header only that day's time is shown. */}
-          {(time ?? when(t)) && <small className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time ?? when(t)}</small>}
-        </>}
-        {!summary && added && <small className="added">{added}</small>}
-      </span>}
-      {!summary && !card && <button className="link" onClick={() => setOpen(!open)}>{open ? 'Close' : 'Details'}</button>}
+      </button> : summary ? <span className={struck}>{name}</span>
+      // The whole line opens the task; no hunting for a small link.
+      : <button type="button" className="open flat" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className={struck}>{name}</span>
+        <small>{labels}{[under, jobName, who].filter(Boolean).join(' · ')}{/* Under a date header only that day's time is shown. */}
+          {(time ?? when(t)) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{time ?? when(t)}</span>}{extra}</small>
+        {added && <small className="added">{added}</small>}
+      </button>}
     </div>
     {summary && <div className="facts">
       {!more && <p className="muted">{status || (tag && <em className="tag">{tag}</em>)}{[under, jobName].filter(Boolean).join(' · ')}{when(t) && <span className={late ? 'late' : ''}> · {late ? 'Overdue ' : ''}{when(t)}</span>}</p>}
@@ -349,27 +394,30 @@ export function TaskRow({ t, plan, jobName, summary, time, card, tag, nested }: 
       {added && <p><small className="added">{added}</small></p>}
       <div className="actions">
         <button className="small" aria-expanded={more} onClick={() => setMore(!more)}>{more ? 'Less ▴' : 'More ▾'}</button>
-        {(isLine ? lineEditor : admin) && <button className="small" onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit'}</button>}
+        {<button className="small" onClick={() => setOpen(!open)}>{open ? 'Done' : 'Edit'}</button>}
       </div>
     </div>}
-    {plan && !open && !t.done_at && !locked && <div className="plan">{scheduling}</div>}
     {saved && !open && <p role="status" className="saved">Saved ✓</p>}
-    {open && isLine && lineEditor && <div className="grid"><LineFields t={t} set={set} save={save} /></div>}
-    {open && isLine && !lineEditor && t.note && <p className="pre">{t.note}</p>}
+    {open && isLine && <div className="grid"><LineFields t={t} set={set} save={save} /></div>}
     {open && !isLine && <div className="grid">
-      {!locked && <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />}
+      <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />
+      <Field label="Subcontractor" value={t.assignee} list="subcontractors" onLeave onSave={assignee => set({ assignee: assignee.trim() })} />
       {scheduling}
-      {!locked && <>
-        <Field label="Subcontractor" value={t.assignee} list="subcontractors" onLeave onSave={assignee => set({ assignee: assignee.trim() })} />
-        {t.internal && <Field label="Name from the sheet" value={t.internal} onSave={internal => set({ internal })} />}
-        <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
-        <SaveButton onClick={save} />
-        <button className="danger" onClick={() => confirm(`Delete "${t.title}"${parts.length ? ' and its lines' : ''}?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>
-      </>}
-      {locked && !card && t.note && <p className="wide pre">{t.note}</p>}
+      {t.internal && <Field label="Name from the sheet" value={t.internal} onSave={internal => set({ internal })} />}
+      <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
+      <TaskPhotos id={t.id} canDelete={canDelete} />
+      <SaveButton onClick={save} />
+      {t.private_to && <button type="button" onClick={() => set({ private_to: null })}>Share with the team</button>}
+      {canDelete && <button type="button" className="danger" onClick={async () => {
+        if (!confirm(`Delete "${name}"${parts.length ? ' and its lines' : ''}?`)) return
+        // Files go first: once the rows are gone, nobody is allowed to reach them.
+        const ids = new Set([t.id, ...parts.map(p => p.id)]), files = photos.filter(p => ids.has(p.item_id)).map(p => p.path)
+        if (files.length) await run(db.storage.from(BUCKET).remove(files))
+        await run(db.from('tasks').delete().eq('id', t.id))
+      }}>Delete</button>}
     </div>}
-    {t.kind === 'todo' && !isLine && <Lines t={t} />}
+    {!isLine && (parts.length > 0 || open) && <Lines t={t} />}
   </div>
 }
 
-export const addTask = (kind: Task['kind'], job_id: Job['id'] | null) => (title: string) => run(db.from('tasks').insert({ kind, job_id, title }))
+export const addTask = (job_id: Job['id'] | null) => (title: string) => run(db.from('tasks').insert({ kind: 'todo', job_id, title }))

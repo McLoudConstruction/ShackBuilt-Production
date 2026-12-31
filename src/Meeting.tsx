@@ -3,7 +3,6 @@ import { db, run, type Data, type Ev, type Meeting as M, type Snapshot } from '.
 import { Attendees } from './Attendees'
 import { ImportMeeting } from './Import'
 import { addDays, agenda, fmt, shown, today, week, withNicknames } from './logic'
-import { AddTodo } from './Schedule'
 import { asText, makePdf } from './pdf'
 import { Add, DateField, addTask, Field, TaskRow, Team } from './ui'
 
@@ -21,7 +20,7 @@ function Past({ m, s }: { m: M; s: Snapshot }) {
 
 function Events({ data, m, section, title, dateLabel }: { data: Data; m: M; section: Ev['section']; title: string; dateLabel: string }) {
   const set = (id: string, patch: Partial<Ev>) => run(db.from('events').update(patch).eq('id', id))
-  const { members } = useContext(Team)
+  const { members, admin } = useContext(Team)
   return <section><h2>{title}</h2><p className="muted">{week(addDays(m.meeting_date, 7))}</p>
     {data.events.filter(e => e.meeting_id === m.id && e.section === section).map(e => <div className="grid row" key={e.id}>
       <Field label="Job" value={e.job} list="jobnames" onSave={job => set(e.id, { job })} />
@@ -29,7 +28,7 @@ function Events({ data, m, section, title, dateLabel }: { data: Data; m: M; sect
       <DateField label={dateLabel} value={e.event_date} onSave={event_date => set(e.id, { event_date })} />
       <Field area label={section === 'kick' ? 'What needs to be ready' : 'Type, attendees, open items'} value={e.details} onSave={details => set(e.id, { details })} />
       <Field area label="Meeting notes" value={e.notes} onSave={notes => set(e.id, { notes })} />
-      <button className="danger" onClick={() => confirm('Remove this entry?') && run(db.from('events').delete().eq('id', e.id))}>Remove</button>
+      {admin && <button className="danger" onClick={() => confirm('Remove this entry?') && run(db.from('events').delete().eq('id', e.id))}>Remove</button>}
     </div>)}
     <Add placeholder="Job name" onAdd={job => run(db.from('events').insert({ meeting_id: m.id, section, job }))} />
   </section>
@@ -66,11 +65,9 @@ export function Meeting({ data, openJob }: { data: Data; openJob: (id: string) =
         <p className="muted">{[j.pm && `PM: ${shown(data.members, j.pm)}`, j.target_date && `Finish: ${j.target_date}`].filter(Boolean).join(' · ')}</p>
         <Field area label="Status and blockers" value={j.blockers} onSave={blockers => run(db.from('jobs').update({ blockers }).eq('id', j.id))} />
         <h3>Completed this week</h3>{j.done.map(t => <TaskRow key={t.id} t={t} />)}
-        <h3>To complete next week</h3>{j.next.map(t => <TaskRow key={t.id} t={t} plan />)}
-        <Add placeholder="Add a line item" onAdd={addTask('weekly', j.id)} />
-        <h3>Tasks</h3>{j.todos?.filter(t => !t.parent_id).map(t => <TaskRow key={t.id} t={t} />)}
-        {!j.todos?.length && <p className="muted">None for this job.</p>}
-        {admin && <AddTodo jobs={data.jobs} jobId={j.id} />}
+        {!j.done.length && <p className="muted">Nothing checked off yet.</p>}
+        <h3>Still open</h3>{j.next.map(t => <TaskRow key={t.id} t={t} />)}
+        <Add placeholder="Add a task" onAdd={addTask(j.id)} />
         <Field area label="Meeting notes" value={j.meetingNotes} onSave={note => run(db.rpc('set_job_note', { meeting: m.id, job: j.id, note }))} />
       </section>)}
       <Events data={data} m={m} section="kick" title="Kicking off next week" dateLabel="Kickoff date" />

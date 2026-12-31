@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import type { Session } from '@supabase/supabase-js'
 import { db, run, useData, type Notice } from './db'
 import { Bell } from './Bell'
-import { Checklists, type Focus } from './Checklists'
 import { displayName, subcontractorNames } from './logic'
 import { AcceptInvite, inviteCode } from './Invite'
 import { Dashboard } from './Dashboard'
@@ -34,11 +33,11 @@ function SignIn() {
 
 function App({ email }: { email: string }) {
   const data = useData()
-  const [tab, setTab] = useState<'dashboard' | 'schedule' | 'meeting' | 'jobs' | 'tasks' | 'checklists' | 'settings'>('dashboard')
+  const [tab, setTab] = useState<'dashboard' | 'schedule' | 'meeting' | 'jobs' | 'tasks' | 'settings'>('dashboard')
   const [fromMeeting, setFromMeeting] = useState(false)
   const [jobId, setJobId] = useState('')
   const [allowed, setAllowed] = useState<boolean | null>(null)
-  const [focus, setFocus] = useState<Focus | null>(null)
+  const [focus, setFocus] = useState('') // a task a notification points at
   const [seq, setSeq] = useState(0) // a new number reopens the screen at the focus
   // The notification a phone alert was tapped on: in the address when the app was closed, or sent by the service worker.
   const [tapped, setTapped] = useState(() => new URLSearchParams(location.search).get('n') ?? '')
@@ -54,29 +53,27 @@ function App({ email }: { email: string }) {
     setTapped(''); history.replaceState(null, '', location.pathname)
     openNotice(n)
   }, [data, tapped])
-  const openJob = (id: string) => { setFocus(null); setFromMeeting(tab === 'meeting'); setJobId(id); setTab('jobs'); scrollTo(0, 0) }
-  const go = (t: typeof tab) => { setTab(t); setJobId(''); setFocus(null); setFromMeeting(false); scrollTo(0, 0) }
-  function openList(listId: string, itemId: string) {
-    const list = data?.checklists.find(l => l.id === listId)
-    if (!list) return
-    setFocus({ listId, itemId }); setSeq(s => s + 1); setFromMeeting(false)
-    setJobId(list.job_id ?? ''); setTab(list.job_id ? 'jobs' : 'checklists')
-    scrollTo(0, 0)
-  }
+  const openJob = (id: string) => { setFocus(''); setFromMeeting(tab === 'meeting'); setJobId(id); setTab('jobs'); scrollTo(0, 0) }
+  const go = (t: typeof tab) => { setTab(t); setJobId(''); setFocus(''); setFromMeeting(false); scrollTo(0, 0) }
   const markRead = (ids: string[]) => run(db.from('notifications').update({ read_at: new Date().toISOString() }).in('id', ids))
   function openNotice(n: Notice) {
     if (!n.read_at) markRead([n.id])
-    if (n.list_id) openList(n.list_id, n.item_id ?? '')
-    else go('dashboard')
+    const task = data?.tasks.find(t => t.id === n.task_id)
+    const job = task ? task.job_id : n.job_id
+    // A line opens its task.
+    const item = task?.parent_id ?? task?.id ?? ''
+    if (!job && !item) return go('dashboard')
+    setFocus(item); setSeq(s => s + 1); setFromMeeting(false); setJobId(job ?? ''); setTab(job ? 'jobs' : 'tasks')
+    if (!item) scrollTo(0, 0)
   }
   if (allowed === false) return <main><p>Your account isn't on the team list yet. Ask an admin to add your email.</p><button onClick={() => signOut()}>Sign out</button></main>
   if (!data || allowed === null) return <main><p>Loading…</p></main>
   const job = data.jobs.find(j => j.id === jobId)
   const me = data.members.find(m => m.email === email)
   const admin = me?.role === 'admin'
-  return <Me.Provider value={{ email, name: me?.name || (me ? displayName(me) : email.split('@')[0]) }}><Team.Provider value={{ members: data.members, admin, tasks: data.tasks }}>
+  return <Me.Provider value={{ email, name: me?.name || (me ? displayName(me) : email.split('@')[0]) }}><Team.Provider value={{ members: data.members, admin, tasks: data.tasks, photos: data.item_photos }}>
     <div className="brand"><img src="/logo.png" alt="Shack Built" />{tab !== 'meeting' && <div className="headbuttons"><Bell notices={data.notifications} open={openNotice} markRead={markRead} /><NavMenu name={me ? displayName(me) : email.split('@')[0]} items={[
-      { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks' || tab === 'checklists', go: () => go('dashboard') },
+      { label: 'Dashboard', active: tab === 'dashboard' || tab === 'tasks', go: () => go('dashboard') },
       { label: 'Schedule', active: tab === 'schedule', go: () => go('schedule') },
       { label: 'Jobs', active: tab === 'jobs', go: () => go('jobs') },
       { label: 'Settings', active: tab === 'settings', go: () => go('settings') },
@@ -85,15 +82,11 @@ function App({ email }: { email: string }) {
     {tab === 'meeting' && <div className="exit"><button onClick={() => go('dashboard')}>✕ Exit meeting</button></div>}
     <datalist id="subcontractors">{subcontractorNames(data).map(n => <option key={n} value={n} />)}</datalist>
     <datalist id="jobnames">{data.jobs.map(j => <option key={j.id} value={j.name} />)}</datalist>
-    {tab === 'dashboard' && <Dashboard data={data} email={email} openJob={openJob} openMeeting={() => go('meeting')} openTasks={() => go('tasks')} openList={openList} openNotice={openNotice} openChecklists={() => go('checklists')} />}
+    {tab === 'dashboard' && <Dashboard data={data} email={email} openJob={openJob} openMeeting={() => go('meeting')} openTasks={() => go('tasks')} openNotice={openNotice} />}
     {tab === 'schedule' && <Schedule data={data} email={email} />}
     {tab === 'meeting' && <Meeting data={data} openJob={openJob} />}
-    {tab === 'jobs' && (job ? <JobDetail key={job.id + seq} data={data} job={job} email={email} focus={focus} clearFocus={() => setFocus(null)} back={() => fromMeeting ? go('meeting') : setJobId('')} backLabel={fromMeeting ? 'Back to meeting' : undefined} /> : <JobList data={data} open={openJob} />)}
-    {tab === 'checklists' && <>
-      <button className="link" onClick={() => go('dashboard')}>← Dashboard</button>
-      <Checklists key={seq} data={data} jobId={null} email={email} focus={focus} />
-    </>}
-    {tab === 'tasks' && <Tasks data={data} back={() => go('dashboard')} />}
+    {tab === 'jobs' && (job ? <JobDetail key={job.id + seq} data={data} job={job} focus={focus} clearFocus={() => setFocus('')} back={() => fromMeeting ? go('meeting') : setJobId('')} backLabel={fromMeeting ? 'Back to meeting' : undefined} /> : <JobList data={data} open={openJob} />)}
+    {tab === 'tasks' && <Tasks key={seq} data={data} focus={focus} back={() => go('dashboard')} />}
     {tab === 'settings' && <Settings members={data.members} email={email} />}
   </main>
   </Team.Provider></Me.Provider>

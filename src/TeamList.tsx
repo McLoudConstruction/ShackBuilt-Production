@@ -46,7 +46,7 @@ function Person({ m, members, self, note, setNote }: { m: Member; members: Membe
       <option value="member">Member</option><option value="admin">Admin</option></select></label>
     <label className="field"><span>Calendar color <i className="dot" style={{ background: colorOf(members, m.email) }} /></span><select value={m.color ?? ''} onChange={e => set({ color: e.target.value })}>
       <option value="">Automatic</option>{Object.entries(COLORS).map(([name, hex]) => <option key={hex} value={hex}>{name}</option>)}</select></label>
-    <label className="check"><input type="checkbox" checked={!!m.checklist_alerts} onChange={e => set({ checklist_alerts: e.target.checked })} />Gets checklist alerts (items checked off, lists completed)</label>
+    <label className="check"><input type="checkbox" checked={!!m.checklist_alerts} onChange={e => set({ checklist_alerts: e.target.checked })} />Gets check-off alerts (tasks checked off, lists finished)</label>
     {!self && <>
       <label className="field"><span>Email</span><input type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></label>
       <button disabled={busy || !next} onClick={invite}>{busy ? 'Working…' : changed ? 'Save email and invite' : 'Invite'}</button>
