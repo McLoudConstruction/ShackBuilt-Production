@@ -32,7 +32,7 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks, openLi
     <section className="mywork"><h2>My work</h2>
       {!mine.length && <p className="muted">Nothing assigned to you.</p>}
       {mine.map(({ task, item }) => {
-        if (task) return <TaskRow key={task.id} t={task} summary tag={task.kind === 'todo' ? 'Assignment' : 'Task'} jobName={jobName(task.job_id)} />
+        if (task) return <TaskRow key={task.id} t={task} summary tag="Task" jobName={jobName(task.job_id)} />
         const list = data.checklists.find(l => l.id === item.list_id)
         if (!list) return null
         const name = item.title || 'Untitled item'

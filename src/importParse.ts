@@ -72,7 +72,7 @@ export function parseSheet(pieces: Piece[]): Imported & { lead: string } | null 
     // Section labels are small text at the left margin; item notes are the same size but indented.
     if (l.size === 9 && l.x < 45) {
       flush()
-      part = t === 'Completed this week' ? 'done' : t === 'To complete next week' || t === 'Assignments' ? 'next' : t === 'Meeting notes' ? 'notes' : ''
+      part = t === 'Completed this week' ? 'done' : t === 'To complete next week' || t === 'Assignments' || t === 'Tasks' ? 'next' : t === 'Meeting notes' ? 'notes' : ''
       continue
     }
     if (part === 'notes') { job.notes = join(job.notes, t); continue }

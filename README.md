@@ -34,5 +34,5 @@ Add people by name in Settings > Team; add an email and tap Invite when ready. T
 ## Past meetings
 Import old meeting PDFs into history. See `docs/import.md`.
 
-## Assignment lines
-An Assignment can be broken into lines (plumber, electrician, our crew). Each line has a subcontractor or crew, day, time window and note, and shows on the job schedule. It goes from not scheduled to scheduled to confirmed; changing the day, time or person needs confirming again. The Assignment checks itself off when every line is confirmed.
+## Task lines
+A task (stored as kind `todo`) can be broken into lines (plumber, electrician, our crew). Each line has a subcontractor or crew, day, time window and note, and shows on the job schedule. It goes from not scheduled to scheduled to confirmed; changing the day, time or person needs confirming again. The task checks itself off when every line is confirmed.

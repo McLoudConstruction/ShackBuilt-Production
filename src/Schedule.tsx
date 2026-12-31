@@ -5,7 +5,6 @@ import { DateField, DurationSelect, ExtraDays, MemberPicker, TaskRow, Team, Time
 
 /** An Assignment (admin only, needs a job) or a task (anyone, job or general), optionally assigned and dated. */
 export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jobs: Job[]; jobId?: string; kind?: 'todo' | 'check'; on?: string | null; onClose?: () => void }) {
-  const label = kind === 'todo' ? 'Assignment' : 'Task'
   const [open, setOpen] = useState(!!onClose) // with onClose, the caller supplies the button
   const close = () => { setOpen(false); onClose?.() }
   const [title, setTitle] = useState('')
@@ -18,7 +17,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
   useEffect(() => setDate(on), [on])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New Assignment' : 'Add Task'}</button>
+  if (!open) return <button className="todo" onClick={() => setOpen(true)}>+ {kind === 'todo' ? 'New Task' : 'Add Task'}</button>
   return <form className="grid todo" onSubmit={async e => {
     e.preventDefault()
     if (!title.trim() || !job || busy) return
@@ -28,7 +27,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     setFailed(!ok)
     if (ok) { setTitle(''); setWho([]); setStart(null); setLength(null); setExtra([]); close() }
   }}>
-    <label className="field wide"><span>{label}</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
+    <label className="field wide"><span>Task</span><input value={title} onChange={e => setTitle(e.target.value)} required autoFocus /></label>
     {!jobId && <label className="field"><span>Job</span><select value={job} onChange={e => setJob(e.target.value)} required>
       <option value="">Choose a job</option>
       {kind === 'check' && <option value="general">General (no job)</option>}
@@ -39,7 +38,7 @@ export function AddTodo({ jobs, jobId, kind = 'todo', on = null, onClose }: { jo
     <DurationSelect value={length} onChange={v => { setLength(v); if ((v ?? 0) >= DAY) setStart(null) }} />
     {(length ?? 0) < DAY && <TimeField label="Start time" value={start} onSave={setStart} />}
     {kind === 'todo' && date && <ExtraDays blocks={extra} first={date} minutes={length} start={start} onChange={setExtra} />}
-    <button className="primary" disabled={busy}>Add {label}</button>
+    <button className="primary" disabled={busy}>Add Task</button>
     <button type="button" onClick={close}>Cancel</button>
     {failed && <p role="alert" className="wide late">That didn't save. Check your connection and try again.</p>}
   </form>
@@ -136,7 +135,7 @@ export function DayView({ items, day, setDay, jobName }: { items: Task[]; day: s
 }
 
 /** Each item as a card, in the order given. */
-export function ListView({ items, jobName, empty = 'No assignments to show.' }: { items: Task[]; jobName?: (t: Task) => string; empty?: string }) {
+export function ListView({ items, jobName, empty = 'No tasks to show.' }: { items: Task[]; jobName?: (t: Task) => string; empty?: string }) {
   if (!items.length) return <p className="muted">{empty}</p>
   return <div className="listview">{byDay(items).map(({ day, list }) => <div key={day}>
     <h3 className={day && day < today() ? 'late' : ''}>{day ? new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : 'Not scheduled'}</h3>
@@ -182,10 +181,10 @@ export function Schedule({ data, email }: { data: Data; email: string }) {
         <option value={email}>My items</option><option value="">Everyone</option>
         {data.members.filter(m => m.email !== email).map(m => <option key={m.email} value={m.email}>{displayName(m)}</option>)}
       </select>
-      {admin && <button className="plus" aria-label="New Assignment" title="New Assignment" aria-haspopup="dialog" onClick={() => setAdding(true)}>+</button>}
+      {admin && <button className="plus" aria-label="New Task" title="New Task" aria-haspopup="dialog" onClick={() => setAdding(true)}>+</button>}
       {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
     </div>
-    {admin && adding && <Modal label="New Assignment" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></Modal>}
+    {admin && adding && <Modal label="New Task" onClose={() => setAdding(false)}><AddTodo jobs={data.jobs} on={view === 'day' ? day : null} onClose={() => setAdding(false)} /></Modal>}
     {view === 'day'
       ? <div className="daysplit"><div><DayView items={mine} day={day} setDay={setDay} jobName={jobName} /></div><Ahead items={mine} day={day} jobName={jobName} /></div>
       : <ListView items={mine.filter(t => showDone || !finished(t))} jobName={jobName} />}

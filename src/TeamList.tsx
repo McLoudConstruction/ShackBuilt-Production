@@ -58,7 +58,7 @@ function Person({ m, members, self, note, setNote }: { m: Member; members: Membe
       <button onClick={() => navigator.clipboard.writeText(link).then(() => setMsg('Copied.'), () => setMsg("Couldn't copy. Press and hold the link instead."))}>Copy link</button>
     </div>}
     {msg && <p role="status" className="wide">{msg}</p>}
-    {!self && <button className="danger" onClick={() => confirm(`Remove ${displayName(m)} from the team? They'll come off their assignments.`) && run(db.from('members').delete().eq('email', m.email))}>Remove</button>}
+    {!self && <button className="danger" onClick={() => confirm(`Remove ${displayName(m)} from the team? They'll come off their tasks.`) && run(db.from('members').delete().eq('email', m.email))}>Remove</button>}
   </div>
 }
 

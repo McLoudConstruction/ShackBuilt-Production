@@ -104,7 +104,7 @@ function JobDetails({ job, set }: { job: Job; set: (patch: Partial<Job>) => void
 // Label and icon path for each tab.
 const JOB_TABS = {
   details: ['Details', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01'],
-  assignments: ['Assignments', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],
+  assignments: ['Tasks', 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01'],
   schedule: ['Schedule', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'],
   photos: ['Photos', 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'],
   checklists: ['Checklists', 'M5 4h14v17H5zM9 4V3h6v1M8 11l2 2 3-3M8 17h8'],
@@ -141,7 +141,7 @@ export function JobDetail({ data, job, email, focus, clearFocus, back, backLabel
     {tab === 'details' && <>
       <JobDetails job={job} set={set} />
     </>}
-    {tab === 'assignments' && <section><h3>Assignments</h3>{tasks.filter(t => t.kind === 'todo' && !t.parent_id).sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
+    {tab === 'assignments' && <section><h3>Tasks</h3>{tasks.filter(t => t.kind === 'todo' && !t.parent_id).sort(byDate).map(t => <TaskRow key={t.id} t={t} />)}
       {admin && <AddTodo jobs={data.jobs} jobId={job.id} />}</section>}
     {tab === 'schedule' && <>
       <div className="tabs">
@@ -186,7 +186,7 @@ function CardAssignments({ items }: { items: Task[] }) {
       </span>
     })}
     {fit > 0 && items.length > show && <span className="muted">+{items.length - show} more</span>}
-    {!items.length && <span className="muted">No open assignments</span>}
+    {!items.length && <span className="muted">No open tasks</span>}
   </span>
 }
 
