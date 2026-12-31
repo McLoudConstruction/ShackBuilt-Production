@@ -240,8 +240,11 @@ function useLineEditor(parentId: string | null | undefined) {
   return admin || (!!parent && isOn(parent, email))
 }
 
+/** Fields save as they change, and closing one saves what's still typed, so this only needs to close and say so. */
+const SaveButton = ({ onClick }: { onClick: () => void }) => <button type="button" className="primary wide" onClick={onClick}>Save</button>
+
 /** A line's editor: who, the day, a time window and a note. All of it is what the job's schedule shows. */
-function LineFields({ t, set }: { t: Task; set: (patch: Partial<Task>) => void }) {
+function LineFields({ t, set, save }: { t: Task; set: (patch: Partial<Task>) => void; save: () => void }) {
   const end = endTime(t.start_time, t.duration_minutes)
   return <>
     <Field label="Line" value={t.title} onSave={title => title.trim() && set({ title })} />
@@ -255,6 +258,7 @@ function LineFields({ t, set }: { t: Task; set: (patch: Partial<Task>) => void }
       set({ duration_minutes: length })
     }} />
     <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
+    <SaveButton onClick={save} />
     <button className="danger" onClick={() => confirm(`Delete "${t.title}"?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>
   </>
 }
@@ -280,6 +284,16 @@ function Lines({ t }: { t: Task }) {
 export function TaskRow({ t, plan, jobName, summary, time, card, tag, nested }: { t: Task; tag?: string; plan?: boolean; jobName?: string; summary?: boolean; time?: string; card?: boolean; /** A line shown under its Assignment. */ nested?: boolean }) {
   const [open, setOpen] = useState(false)
   const [more, setMore] = useState(false)
+  const [saved, setSaved] = useState(false)
+  const save = () => { setOpen(false); setSaved(true) }
+  // "Saved" clears after a moment, or at once if the database turned a change down.
+  useEffect(() => {
+    if (!saved) return
+    const clear = () => setSaved(false)
+    const timer = setTimeout(clear, 2500)
+    window.addEventListener('db-error', clear)
+    return () => { clearTimeout(timer); window.removeEventListener('db-error', clear) }
+  }, [saved])
   const { members, admin, tasks } = useContext(Team)
   const lineEditor = useLineEditor(t.parent_id)
   const isLine = !!t.parent_id
@@ -339,7 +353,8 @@ export function TaskRow({ t, plan, jobName, summary, time, card, tag, nested }: 
       </div>
     </div>}
     {plan && !open && !t.done_at && !locked && <div className="plan">{scheduling}</div>}
-    {open && isLine && lineEditor && <div className="grid"><LineFields t={t} set={set} /></div>}
+    {saved && !open && <p role="status" className="saved">Saved ✓</p>}
+    {open && isLine && lineEditor && <div className="grid"><LineFields t={t} set={set} save={save} /></div>}
     {open && isLine && !lineEditor && t.note && <p className="pre">{t.note}</p>}
     {open && !isLine && <div className="grid">
       {!locked && <Field label="Task" value={t.title} onSave={title => title.trim() && set({ title })} />}
@@ -348,6 +363,7 @@ export function TaskRow({ t, plan, jobName, summary, time, card, tag, nested }: 
         <Field label="Subcontractor" value={t.assignee} list="subcontractors" onLeave onSave={assignee => set({ assignee: assignee.trim() })} />
         {t.internal && <Field label="Name from the sheet" value={t.internal} onSave={internal => set({ internal })} />}
         <Field area label="Notes" value={t.note} onSave={note => set({ note })} />
+        <SaveButton onClick={save} />
         <button className="danger" onClick={() => confirm(`Delete "${t.title}"${parts.length ? ' and its lines' : ''}?`) && run(db.from('tasks').delete().eq('id', t.id))}>Delete</button>
       </>}
       {locked && !card && t.note && <p className="wide pre">{t.note}</p>}
