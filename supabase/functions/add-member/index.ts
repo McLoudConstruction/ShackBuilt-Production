@@ -23,6 +23,6 @@ Deno.serve(async req => {
 
   const type = body.reset ? 'recovery' : 'invite'
   const { data, error } = await db.auth.admin.generateLink({ type, email })
-  if (error) return reply({ error: /already/i.test(error.message) ? 'They already have a login. Tap Reset password if they can't sign in.' : error.message })
+  if (error) return reply({ error: /already/i.test(error.message) ? 'They already have a login. Tap Reset password if they cannot sign in.' : error.message })
   return reply({ token: data.properties.hashed_token, type })
 })
