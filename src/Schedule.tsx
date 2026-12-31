@@ -89,8 +89,11 @@ function Modal({ label, onClose, children }: { label: string; onClose: () => voi
 }
 
 
+/** A computer with a mouse or trackpad. Matches the desktop block in style.css. */
+export const DESKTOP = '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
+
 /** True while the screen matches, following rotation and window resizing. */
-function useMedia(query: string) {
+export function useMedia(query: string) {
   const [match, setMatch] = useState(() => matchMedia(query).matches)
   useEffect(() => {
     const m = matchMedia(query), update = () => setMatch(m.matches)
@@ -107,7 +110,7 @@ export function DayView({ items, day, setDay, jobName, team }: { items: Task[]; 
   const [now, setNow] = useState(() => new Date())
   const scroller = useRef<HTMLDivElement>(null)
   // Taller hours on iPad and larger, so the working day fills the screen instead of the night.
-  const [HOUR] = useState(() => team ? 36 : matchMedia('(min-width: 1024px) and (hover: hover) and (pointer: fine)').matches ? 48 : matchMedia('(min-width: 700px)').matches ? 72 : 36) // pixels; side by side looks like the phone
+  const [HOUR] = useState(() => matchMedia(DESKTOP).matches ? 56 : team ? 36 : matchMedia('(min-width: 700px)').matches ? 72 : 36) // pixels; side by side looks like the phone
   const { members } = useContext(Team)
   const busy = members.filter(m => items.some(t => isOn(t, m.email)))
   const minute = now.getHours() * 60 + now.getMinutes()
@@ -225,9 +228,10 @@ function Ahead({ items, day, jobName }: { items: Task[]; day: string; jobName: (
 export function Schedule({ data, email }: { data: Data; email: string }) {
   const { admin } = useContext(Team)
   const [who, setWho] = useState(email)
-  const [picked, setView] = useState<'day' | 'list' | 'team'>('day')
+  const [picked, setView] = useState<'day' | 'list' | 'team'>(() => matchMedia(DESKTOP).matches ? 'team' : 'day') // computers open on the whole team
   // Everyone side by side needs a wide screen: a computer, or an iPad held sideways. The height keeps sideways phones out.
-  const wide = useMedia('(min-width: 900px) and (min-height: 600px) and (orientation: landscape)')
+  const desktop = useMedia(DESKTOP) // a short laptop window still counts
+  const wide = useMedia('(min-width: 900px) and (min-height: 600px) and (orientation: landscape)') || desktop
   const canTeam = admin && wide
   const view = picked === 'team' && !canTeam ? 'day' : picked
   const [day, setDay] = useState(today)

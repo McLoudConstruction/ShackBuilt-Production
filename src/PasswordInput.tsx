@@ -1,4 +1,4 @@
-import { useState, type InputHTMLAttributes } from 'react'
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react'
 
 /** A password box with an eye to show or hide what's typed. */
 export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
@@ -12,4 +12,21 @@ export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
       </svg>
     </button>
   </div>
+}
+
+/** Says, while typing, whether the two password boxes of its form match. */
+export function PasswordMatch({ first = 'password', second = 'again' }: { first?: string; second?: string }) {
+  const ref = useRef<HTMLParagraphElement>(null)
+  const [match, setMatch] = useState<boolean | null>(null) // null until something is in the second box
+  useEffect(() => {
+    const form = ref.current!.closest('form')!
+    const check = () => {
+      const f = new FormData(form), b = String(f.get(second) ?? '')
+      setMatch(b ? f.get(first) === b : null)
+    }
+    const reset = () => setMatch(null)
+    form.addEventListener('input', check); form.addEventListener('reset', reset)
+    return () => { form.removeEventListener('input', check); form.removeEventListener('reset', reset) }
+  }, [first, second])
+  return <p ref={ref} role="status" className={`match wide${match === false ? ' late' : ''}`}>{match === null ? '' : match ? '✓ Passwords match' : "Passwords don't match yet"}</p>
 }

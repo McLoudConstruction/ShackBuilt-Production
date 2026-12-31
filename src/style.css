@@ -200,6 +200,11 @@ dialog.schedpick{width:min(1100px,calc(100% - 16px));background:var(--paper)}
   .legend{margin-bottom:4px;font-size:12px}
   .daybar{margin-bottom:6px}.daybar strong{flex:none;min-width:130px}.daybar button,.pickday{min-width:34px;height:32px;padding:2px 10px}
   .bar,button.bar{height:22px;min-height:22px;line-height:22px;font-size:12px;padding:0 6px}
+  .subnav button{justify-content:center}
+  .tabs>button.todo,.tabs>.plus{margin-left:auto}.tabs>.who+.plus{margin-left:0}
+  .block{flex-direction:row;flex-wrap:wrap;align-content:flex-start;column-gap:8px;padding:1px 6px}.block>*{font-size:13px;line-height:1.25}.block em{margin-top:0}
+  .jobsplit{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.jobsplit>div:last-child{max-height:calc(100dvh - 130px);overflow-y:auto}
   .scroller,.teamday .scroller{height:max(320px,calc(100dvh - 250px))}.ahead{max-height:calc(100dvh - 130px)}
 }
 .tabs>.todo{margin:0}.tabs>form.todo{flex-basis:100%}
+.match{margin:0;min-height:1.4em;font-size:13px;font-weight:600;color:#2f6f2e}.match.late{color:var(--rust)}

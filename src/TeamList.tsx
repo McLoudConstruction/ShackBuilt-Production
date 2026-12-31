@@ -18,7 +18,7 @@ function Person({ m, members, self, note, setNote, open, toggle }: { m: Member; 
   const next = clean(email)
   const changed = !!next && next !== m.email
 
-  async function invite() {
+  async function invite(reset = false) {
     setNote(m.email, {})
     if (!/^\S+@\S+\.\S+$/.test(next)) return setMsg('Enter a valid email.')
     if (changed && members.some(x => x.email === next)) return setMsg('Someone already has that email.')
@@ -29,9 +29,11 @@ function Person({ m, members, self, note, setNote, open, toggle }: { m: Member; 
       const { error } = await db.from('members').update({ email: next }).eq('email', m.email)
       if (error) { setBusy(false); return setMsg(error.message) }
     }
-    const { data, error } = await db.functions.invoke('add-member', { body: { email: next } })
+    const { data, error } = await db.functions.invoke('add-member', { body: { email: next, reset } })
     setBusy(false)
-    setNote(next, error || !data?.token ? { msg: data?.error ?? "Couldn't make the invite. Try again." } : { link: inviteLink(data.token) })
+    setNote(next, error || !data?.token ? { msg: data?.error ?? "Couldn't make the link. Try again." }
+      // An older function ignores `reset` and sends no type; its code is an invite.
+      : { link: inviteLink(data.token, data.type) })
     if (changed) window.dispatchEvent(new Event('db-change'))
   }
 
@@ -54,7 +56,8 @@ function Person({ m, members, self, note, setNote, open, toggle }: { m: Member; 
       <option value="">Automatic</option>{Object.entries(COLORS).map(([name, hex]) => <option key={hex} value={hex}>{name}</option>)}</select></label>
     {!self && <div className="wide invite">
       <label className="field"><span>Email</span><input type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></label>
-      <button disabled={busy || !next} onClick={invite}>{busy ? 'Working…' : changed ? 'Save and invite' : 'Invite'}</button>
+      <button disabled={busy || !next} onClick={() => invite()}>{busy ? 'Working…' : changed ? 'Save and invite' : 'Invite'}</button>
+      {!changed && hasEmail(m) && <button type="button" disabled={busy} onClick={() => invite(true)}>Reset password</button>}
     </div>}
     <p className="muted wide">PMs and Senior PMs get alerts when tasks are rescheduled or checked off.</p>
     {link && <div className="wide">

@@ -3,8 +3,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
 const reply = (body: object, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
-// Gives an admin a one-time invite code for someone already on the team list. Sends nothing
-// and never touches an existing password.
+// Gives an admin a one-time invite or password-reset code for someone already on the team list.
+// Sends nothing; a password only changes when the person opens the link and picks a new one.
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
@@ -21,7 +21,8 @@ Deno.serve(async req => {
   if (member.error) return reply({ error: member.error.message })
   if (!member.data || email.endsWith('@no-email.invalid')) return reply({ error: 'Add their email first.' })
 
-  const { data, error } = await db.auth.admin.generateLink({ type: 'invite', email })
-  if (error) return reply({ error: /already/i.test(error.message) ? 'They already have a login. They can sign in with this email and their password.' : error.message })
-  return reply({ token: data.properties.hashed_token })
+  const type = body.reset ? 'recovery' : 'invite'
+  const { data, error } = await db.auth.admin.generateLink({ type, email })
+  if (error) return reply({ error: /already/i.test(error.message) ? 'They already have a login. Tap Reset password if they can't sign in.' : error.message })
+  return reply({ token: data.properties.hashed_token, type })
 })

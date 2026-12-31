@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { db, run, type Data, type Job, type Photo, type Task } from './db'
 import { finished, grouped, stage, shown, byDate, colorOf, contactName, contactNames, fmt, lastDay, peopleOn, today } from './logic'
 import { Forms } from './Forms'
-import { AddTodo, DayView, ListView } from './Schedule'
+import { AddTodo, DayView, ListView, DESKTOP, useMedia } from './Schedule'
 import { Add, addTask, DateField, Field, JobNote, shrink, TaskRow, Team } from './ui'
 
 function Photos({ jobId, photos }: { jobId: string; photos: Photo[] }) {
@@ -145,6 +145,10 @@ export function JobDetail({ data, job, focus, clearFocus, back, backLabel = 'All
   const [day, setDay] = useState(today)
   const [view, setView] = useState<'day' | 'list'>('day')
   const [showDone, setShowDone] = useState(false)
+  const desktop = useMedia(DESKTOP) // room for the day and the list side by side
+  const dayView = <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
+  // Dated tasks first, in date order; undated ones follow.
+  const list = <ListView items={tasks.filter(t => showDone || !finished(t)).sort(byDate)} empty="Nothing to show for this job." />
   return <>
     <button className="link" onClick={back}>← {backLabel}</button>
     <div className="jobname"><h2>{job.name || 'Untitled job'}</h2>
@@ -160,13 +164,11 @@ export function JobDetail({ data, job, focus, clearFocus, back, backLabel = 'All
     {tab === 'tasks' && <JobTasks jobId={job.id} tasks={tasks} focus={focus} />}
     {tab === 'schedule' && <>
       <div className="tabs">
-        {(['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
-        {view === 'list' && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
-        <AddTodo jobs={data.jobs} jobId={job.id} on={view === 'day' ? day : null} />
+        {!desktop && (['day', 'list'] as const).map(v => <button key={v} className={view === v ? 'primary' : ''} aria-pressed={view === v} onClick={() => setView(v)}>{v === 'day' ? 'Day' : 'List'}</button>)}
+        {(desktop || view === 'list') && <label className="check"><input type="checkbox" checked={showDone} onChange={e => setShowDone(e.target.checked)} />Show completed</label>}
+        <AddTodo jobs={data.jobs} jobId={job.id} on={desktop || view === 'day' ? day : null} />
       </div>
-      {view === 'day' ? <DayView items={[...tasks].sort(byDate)} day={day} setDay={setDay} jobName={() => job.name || 'Untitled job'} />
-        // Dated tasks first, in date order; undated ones follow.
-        : <ListView items={tasks.filter(t => showDone || !finished(t)).sort(byDate)} empty="Nothing to show for this job." />}
+      {desktop ? <div className="daysplit jobsplit"><div>{dayView}</div><div>{list}</div></div> : view === 'day' ? dayView : list}
     </>}
     {tab === 'photos' && <Photos jobId={job.id} photos={photos} />}
     {tab === 'forms' && <Forms job={job} />}

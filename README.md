@@ -29,7 +29,7 @@ Open jobs are pulled from JobTread. See `docs/jobtread.md`.
 Each job has a Forms tab. Forms are defined in `src/forms.ts`; any item can take a note. A form is recorded only when saved with the Finish button, and a signed form is locked. Sending to JobTread is not built yet; `src/formPdf.ts` makes the PDF it will send.
 
 ## Team
-Add people by name in Settings > Team; add an email and tap Invite when ready. The invite is a link you send yourself (no email service needed).
+Add people by name in Settings > Team; add an email and tap Invite when ready. The invite is a link you send yourself (no email service needed). Reset password makes the same kind of link for someone who can't sign in.
 
 ## Past meetings
 Import old meeting PDFs into history. See `docs/import.md`.
