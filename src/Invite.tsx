@@ -19,7 +19,7 @@ export function AcceptInvite({ code }: { code: string }) {
     // Used only on submit, so a mail scanner opening the link doesn't spend it.
     if (!verified.current) {
       const { error } = await db.auth.verifyOtp({ token_hash: code, type: 'invite' })
-      if (error) { setBusy(false); return setMsg('This link has expired or was already used. Ask for a new one.') }
+      if (error) { setBusy(false); return setMsg(`This link didn't work. Ask for a new one. (${error.code ?? error.status}: ${error.message})`) }
       verified.current = true
     }
     const { error } = await db.auth.updateUser({ password: String(f.get('password')) })
