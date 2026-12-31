@@ -56,7 +56,7 @@ function Person({ m, members, self, note, setNote, open, toggle }: { m: Member; 
       <label className="field"><span>Email</span><input type="email" autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></label>
       <button disabled={busy || !next} onClick={invite}>{busy ? 'Working…' : changed ? 'Save and invite' : 'Invite'}</button>
     </div>}
-    <label className="check wide"><input type="checkbox" checked={!!m.checklist_alerts} onChange={e => set({ checklist_alerts: e.target.checked })} />Gets an alert when tasks are checked off</label>
+    <p className="muted wide">PMs and Senior PMs get alerts when tasks are rescheduled or checked off.</p>
     {link && <div className="wide">
       <p>Send this link to {displayName(m)}. It works once and expires, so make a new one if needed.</p>
       <p className="muted pre">{link}</p>

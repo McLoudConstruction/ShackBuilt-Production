@@ -10,9 +10,11 @@ Nothing needs configuring: the push keys are generated on first use and kept in 
 
 ## Rescheduled and checked off
 Nothing is sent about a private task, and nobody is told about their own change.
-- Someone who isn't an admin moves a scheduled task: the admins, in app and phone.
-- Task checked off: people with "Gets check-off alerts" (Settings > Team), in app only.
-- Everything under one old checklist heading finished: the same people, in app and phone.
+These go to everyone whose position is PM or Senior PM (Settings > Team). If nobody has either, they go to admins.
+
+- Someone who isn't a PM or Senior PM moves a scheduled task: in app and phone.
+- Task checked off: in app only.
+- Everything under one old checklist heading finished: in app and phone.
 
 Tapping a notification opens the task.
 
