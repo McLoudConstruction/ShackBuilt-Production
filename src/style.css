@@ -156,8 +156,8 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:0 0 14px;align-items:end}.pair .field{margin:0}
 .invite{display:flex;gap:8px;align-items:end}.invite .field{flex:1;min-width:0}.invite button{height:44px;flex:none}
 @media (max-width:420px){.pair{grid-template-columns:minmax(0,1fr)}}
-.dash .scope{margin:0 0 12px}.dash .scope button{flex:1}
-@media (min-width:700px){.dash>.scope{grid-column:1/-1}.dash .scope button{flex:none;min-width:130px}}
+.quick>.scope{grid-column:1/-1;margin:0}.scope button{flex:1}
+@media (min-width:700px){.dash .quick>.scope{margin-left:auto}.scope button{flex:none;min-width:130px}}
 /* Phone and tablet safe areas: nothing sits under the status bar, notch or home bar. */
 :root{--top:env(safe-area-inset-top)}
 /* iOS 26 blurs the top of a Home Screen app unless a solid fixed bar, over 10px tall, sits at the very top.

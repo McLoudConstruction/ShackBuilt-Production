@@ -32,6 +32,9 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks, openNo
     <div className="quick">
       <button className="primary" onClick={openMeeting}>Start Meeting</button>
       <AddTodo jobs={data.jobs} />
+      <div className="tabs scope">
+        {[['Everyone', true], ['Just me', false]].map(([label, v]) => <button key={String(label)} className={everyone === v ? 'primary' : ''} aria-pressed={everyone === v} onClick={() => setAll(v as boolean)}>{label}</button>)}
+      </div>
     </div>
     {!!unread.length && <section className="news"><h2>New for you</h2>
       {unread.map(n => <div className="item" key={n.id}>
@@ -41,9 +44,6 @@ export function Dashboard({ data, email, openJob, openMeeting, openTasks, openNo
       </div>)}
       {unread.length > 1 && <button onClick={() => read(unread.map(n => n.id))}>Mark all read</button>}
     </section>}
-    <div className="tabs scope">
-      {[['Everyone', true], ['Just me', false]].map(([label, v]) => <button key={String(label)} className={everyone === v ? 'primary' : ''} aria-pressed={everyone === v} onClick={() => setAll(v as boolean)}>{label}</button>)}
-    </div>
     <div>
       {day('Today', now, 'Nothing scheduled today.')}
       {day('Tomorrow', addDays(now, 1), 'Nothing scheduled tomorrow.')}
