@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { db, run, useData, type Notice } from './db'
 import { Bell } from './Bell'
 import { displayName, subcontractorNames } from './logic'
-import { AcceptInvite, inviteCode } from './Invite'
+import { AcceptInvite, CreatePassword, inviteCode } from './Invite'
 import { Dashboard } from './Dashboard'
 import { JobDetail, JobList } from './Jobs'
 import { Schedule } from './Schedule'
@@ -15,6 +15,7 @@ import { NavMenu } from './NavMenu'
 import { Tasks } from './Tasks'
 import { Me, Team } from './ui'
 import './style.css'
+import { PasswordInput } from './PasswordInput'
 
 function SignIn() {
   const [msg, setMsg] = useState('')
@@ -26,7 +27,7 @@ function SignIn() {
   }}>
     <img src="/logo.png" alt="Shack Built" />
     <label className="field"><span>Email</span><input name="email" type="email" autoComplete="username" required /></label>
-    <label className="field"><span>Password</span><input name="password" type="password" autoComplete="current-password" required /></label>
+    <label className="field"><span>Password</span><PasswordInput name="password" autoComplete="current-password" required /></label>
     <button className="primary">Sign in</button><p role="alert">{msg}</p>
   </form>
 }
@@ -95,7 +96,7 @@ function App({ email }: { email: string }) {
 function Root() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [error, setError] = useState('')
-  const [code] = useState(inviteCode)
+  const [code, setCode] = useState(inviteCode)
   useEffect(() => {
     db.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = db.auth.onAuthStateChange((_, s) => setSession(s))
@@ -105,7 +106,7 @@ function Root() {
   }, [])
   return <>
     {error && <div className="error" role="alert">Not saved: {error} <button onClick={() => setError('')}>Dismiss</button></div>}
-    {code ? <AcceptInvite code={code} /> : session === undefined ? null : session ? <App key={session.user.id} email={(session.user.email ?? '').toLowerCase()} /> : <SignIn />}
+    {code ? <AcceptInvite code={code} done={() => setCode(null)} /> : session === undefined ? null : session?.user.user_metadata.needs_password ? <CreatePassword email={session.user.email ?? ''} /> : session ? <App key={session.user.id} email={(session.user.email ?? '').toLowerCase()} /> : <SignIn />}
   </>
 }
 

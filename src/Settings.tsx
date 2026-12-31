@@ -4,6 +4,7 @@ import { displayName } from './logic'
 import { signOut } from './push'
 import { PushSettings } from './PushSettings'
 import { TeamList } from './TeamList'
+import { PasswordInput } from './PasswordInput'
 
 export function Settings({ members, email }: { members: Member[]; email: string }) {
   const me = members.find(m => m.email === email)
@@ -28,8 +29,8 @@ export function Settings({ members, email }: { members: Member[]; email: string 
         setMsg(error ? error.message : 'Password changed.')
         if (!error) form.reset()
       }}>
-        <label className="field"><span>New password</span><input name="next" type="password" autoComplete="new-password" minLength={8} required /></label>
-        <label className="field"><span>Repeat it</span><input name="again" type="password" autoComplete="new-password" minLength={8} required /></label>
+        <label className="field"><span>New password</span><PasswordInput name="next" autoComplete="new-password" minLength={8} required /></label>
+        <label className="field"><span>Repeat it</span><PasswordInput name="again" autoComplete="new-password" minLength={8} required /></label>
         <button className="primary wide">Change password</button>
       </form>
       <p role="status" className="muted">{msg}</p>
