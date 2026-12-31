@@ -158,3 +158,8 @@ dialog.signpad[open]{display:flex;flex-direction:column;gap:10px}
 @media (max-width:420px){.pair{grid-template-columns:minmax(0,1fr)}}
 .dash .scope{margin:0 0 12px}.dash .scope button{flex:1}
 @media (min-width:700px){.dash>.scope{grid-column:1/-1}.dash .scope button{flex:none;min-width:130px}}
+/* Phone and tablet safe areas: nothing sits under the status bar, notch or home bar.
+   The strip is solid, so content scrolling past the clock is hidden cleanly instead of blurred. */
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#fff;z-index:10}
+.error,.exit{top:env(safe-area-inset-top)}
