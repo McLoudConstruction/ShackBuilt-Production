@@ -90,7 +90,7 @@ function Modal({ label, onClose, children }: { label: string; onClose: () => voi
 
 
 /** A computer with a mouse or trackpad. Matches the desktop block in style.css. */
-export const DESKTOP = '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
+export const DESKTOP = '(min-width: 1024px) and (any-pointer: fine)'
 
 /** True while the screen matches, following rotation and window resizing. */
 export function useMedia(query: string) {

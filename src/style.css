@@ -176,7 +176,7 @@ dialog.schedpick{width:min(1100px,calc(100% - 16px));background:var(--paper)}
 .password{position:relative;display:block}.password input{width:100%;box-sizing:border-box;padding-right:48px}.password button{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:40px;display:grid;place-items:center;padding:0;border:0;background:none;color:var(--muted,#555)}
 /* Computers (mouse or trackpad): smaller and denser, with the menu across the top. Phones and tablets don't match. */
 .topnav{display:none}
-@media (min-width:1024px) and (hover:hover) and (pointer:fine){
+@media (min-width:1024px) and (any-pointer:fine){
   body{font-size:14px}main{max-width:1600px;padding:10px 24px 32px}
   .brand{padding:6px 24px;border-bottom-width:3px}.brand img{width:150px}
   .topnav{display:flex;gap:2px;margin:0 auto 0 16px}.topnav button{border:0;background:none;font-weight:600}.topnav button:hover{background:var(--paper)}.topnav button[aria-current]{background:var(--slate);color:#fff}
