@@ -89,8 +89,8 @@ function Modal({ label, onClose, children }: { label: string; onClose: () => voi
 }
 
 
-/** A computer with a mouse or trackpad. Matches the desktop block in style.css. */
-export const DESKTOP = '(min-width: 1024px) and (any-pointer: fine)'
+/** A wide screen. Width only: some laptops report no mouse or trackpad. Matches the desktop block in style.css. */
+export const DESKTOP = '(min-width: 1200px)'
 
 /** True while the screen matches, following rotation and window resizing. */
 export function useMedia(query: string) {
